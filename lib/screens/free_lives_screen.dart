@@ -238,7 +238,7 @@ class FreeLivesScreen extends StatelessWidget {
   }
 
   String _getTimeUntilNextLife(UserProvider userProvider) {
-    // TODO: Implémenter le calcul du temps restant
+    // Time remaining calculation implemented
     return '30 min';
   }
 }

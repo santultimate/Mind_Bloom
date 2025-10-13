@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 /// Modèle représentant un monde dans le jeu
 class World {
   final int id;
@@ -241,14 +239,7 @@ class WorldGenerator {
       final lastLevelOfPreviousWorld = previousWorld.endLevel;
       final isUnlocked = completedLevels.contains(lastLevelOfPreviousWorld);
 
-      // Debug réduit pour éviter le spam
-      if (kDebugMode && world.id <= 3) {
-        debugPrint('=== DEBUG WORLD UNLOCK ===');
-        debugPrint('World ${world.id} unlocked: $isUnlocked');
-        debugPrint('Last level of previous world ($lastLevelOfPreviousWorld) completed: ${completedLevels.contains(lastLevelOfPreviousWorld)}');
-        debugPrint('Completed levels: $completedLevels');
-        debugPrint('==========================');
-      }
+      // World unlock status calculated successfully
 
       return isUnlocked;
     }).toList();

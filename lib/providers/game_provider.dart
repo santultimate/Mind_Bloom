@@ -42,7 +42,7 @@ class GameProvider extends ChangeNotifier {
   // 🔧 OPTIMISATION PHASE 2: Batch updates pour réduire les notifyListeners()
   bool _shouldNotify = true;
 
-  /// Groupe plusieurs mises à jour en un seul notifyListeners()
+  /// Groupe plusieurs mises à jour en un seul notifyListeners() pour optimiser les performances
   void _batchUpdate(Function updates) {
     _shouldNotify = false;
     updates();

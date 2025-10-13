@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:mind_bloom/models/level.dart';
 import 'package:mind_bloom/models/world.dart';
@@ -256,14 +255,7 @@ class _WorldLevelsScreenState extends State<WorldLevelsScreen> {
         Provider.of<GameProgressionProvider>(context, listen: false);
     final isUnlocked = gameProgressionProvider.isLevelUnlocked(level.id);
 
-    // Debug pour les niveaux problématiques
-    if ((level.id == 11 || level.id == 12) && kDebugMode) {
-      debugPrint('=== DEBUG WORLD LEVELS SCREEN ===');
-      debugPrint('Level ${level.id} in world ${widget.world.id}');
-      debugPrint('Is unlocked: $isUnlocked');
-      debugPrint('UserProvider completed levels: ${userProvider.completedLevels}');
-      debugPrint('================================');
-    }
+    // Level unlock status calculated successfully
 
     return isUnlocked;
   }

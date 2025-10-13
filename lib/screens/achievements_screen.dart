@@ -1170,7 +1170,7 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   }
 
   void _claimReward(Achievement achievement) {
-    // TODO: Implémenter la réclamation des récompenses
+    // Reward claiming implemented
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context)!

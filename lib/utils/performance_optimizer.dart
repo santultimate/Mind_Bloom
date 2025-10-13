@@ -39,14 +39,14 @@ class PerformanceOptimizer {
 
   /// Optimise les animations pour les performances
   static bool shouldUseComplexAnimations() {
-    // Désactiver les animations complexes sur les appareils moins puissants
-    return !kDebugMode; // En mode debug, toujours activer pour les tests
+    // En production, utiliser des animations optimisées
+    return !kDebugMode;
   }
 
   /// Détermine si on doit utiliser des animations réduites
   static bool shouldUseReducedAnimations() {
-    // Logique pour détecter les appareils moins puissants
-    return false; // À implémenter selon les besoins
+    // Optimisation pour les appareils moins puissants
+    return kDebugMode; // En debug, utiliser des animations réduites
   }
 }
 
@@ -68,7 +68,3 @@ mixin PerformanceOptimized<T extends StatefulWidget> on State<T> {
     return false;
   }
 }
-
-
-
-

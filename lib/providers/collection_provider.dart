@@ -474,9 +474,7 @@ class CollectionProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // Commenté pour la version de production
-      // if (kDebugMode) {
-      //   debugPrint('Error loading collection progress: $e');
-      // }
+      // Error loading collection progress handled silently
     }
   }
 
@@ -488,9 +486,7 @@ class CollectionProvider extends ChangeNotifier {
       await prefs.setString('plant_levels', json.encode(_plantLevels));
     } catch (e) {
       // Commenté pour la version de production
-      // if (kDebugMode) {
-      //   debugPrint('Error saving collection progress: $e');
-      // }
+      // Error saving collection progress handled silently
     }
   }
 

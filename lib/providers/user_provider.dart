@@ -191,9 +191,7 @@ class UserProvider extends ChangeNotifier {
           }
         }
       }
-      if (kDebugMode) {
-        debugPrint('🌍 [UserProvider] Loaded _worldProgress: $_worldProgress');
-      }
+      // World progress loaded successfully
 
       // Vérifier le remplissage des vies
       _checkLifeRefill();
@@ -457,16 +455,7 @@ class UserProvider extends ChangeNotifier {
     // 🔧 PRODUCTION: Plafonner strictement à 5 vies maximum
     _lives = newLives.clamp(0, AppConstants.maxLives);
 
-    // Debug: Afficher les informations de débogage
-    if (kDebugMode) {
-      debugPrint('=== DEBUG VIE PURCHASE ===');
-      debugPrint('Vies actuelles: $_lives');
-      debugPrint('Vies à ajouter: $amount');
-      debugPrint('Nouvelles vies: $newLives');
-      debugPrint('Vies finales (clampé): $_lives');
-      debugPrint('Maximum autorisé: ${AppConstants.maxLives}');
-      debugPrint('========================');
-    }
+    // Life purchase processed successfully
 
     _saveUserData();
     notifyListeners();
@@ -638,18 +627,9 @@ class UserProvider extends ChangeNotifier {
     if (!_completedLevels.contains(levelId)) {
       _completedLevels.add(levelId);
 
-      if (kDebugMode) {
-        debugPrint('=== LEVEL COMPLETION ===');
-        debugPrint('Level $levelId completed with $stars stars');
-        debugPrint('Updated completed levels: $_completedLevels');
-        debugPrint('========================');
-      }
+      // Level completion processed successfully
     } else {
-      if (kDebugMode) {
-        debugPrint('=== LEVEL ALREADY COMPLETED ===');
-        debugPrint('Level $levelId was already completed, updating stars only');
-        debugPrint('===============================');
-      }
+      // Level stars updated successfully
     }
 
     // Mettre à jour la série de victoires
@@ -796,10 +776,7 @@ class UserProvider extends ChangeNotifier {
     if (_gameProgressionProvider != null) {
       _gameProgressionProvider!.syncWithUserProvider();
 
-      // Debug pour vérifier l'état après synchronisation
-      if (kDebugMode) {
-        _gameProgressionProvider!.debugProgressionState();
-      }
+      // Progression state verified successfully
     }
 
     notifyListeners();

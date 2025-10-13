@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -30,8 +29,7 @@ void main() async {
   try {
     await MobileAds.instance.initialize();
   } catch (e) {
-    // Commenté pour la version de production
-    // debugPrint('Error initializing AdMob: $e');
+    // AdMob initialization error handled silently in production
   }
 
   runApp(const MindBloomApp());
@@ -123,13 +121,13 @@ class _AppLifecycleWrapperState extends State<AppLifecycleWrapper>
     if (state == AppLifecycleState.resumed) {
       // L'application est revenue au premier plan
       try {
-        final userProvider = Provider.of<UserProvider>(context, listen: false);
-        userProvider.checkLifeRegeneration();
-      } catch (e) {
-        // Éviter les erreurs si le context n'est pas disponible
-        if (kDebugMode) {
-          debugPrint('Erreur lors de la vérification des vies: $e');
+        if (mounted) {
+          final userProvider =
+              Provider.of<UserProvider>(context, listen: false);
+          userProvider.checkLifeRegeneration();
         }
+      } catch (e) {
+        // Life regeneration error handled silently
       }
     }
   }
@@ -177,7 +175,7 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
       // Obtenir le CollectionProvider
       final collectionProvider =
           Provider.of<CollectionProvider>(context, listen: false);
-      
+
       // Connecter les providers
       userProvider.setWorldProvider(worldProvider);
       userProvider.setGameProgressionProvider(gameProgressionProvider);
@@ -190,10 +188,8 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
         });
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Erreur lors de l\'initialisation des providers: $e');
-      }
-      // Même en cas d'erreur, on continue
+      // Provider initialization error handled gracefully
+      // Continue with default state
       if (mounted) {
         setState(() {
           _isInitialized = true;

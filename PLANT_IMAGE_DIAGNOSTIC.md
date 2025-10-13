@@ -216,3 +216,5 @@ ls -la assets/images/plants/
 - `lib/screens/level_complete_screen.dart` - Corrections traductions
 
 **Diagnostic terminé et corrections appliquées !** 🔧✅
+
+

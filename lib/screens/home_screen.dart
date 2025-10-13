@@ -279,7 +279,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 16),
 
           // Progression du monde
-          // 🔧 OPTIMISÉ: Selector au lieu de Consumer pour éviter les rebuilds inutiles
+          // 🔧 OPTIMISÉ: Selector avec const constructor pour éviter les rebuilds inutiles
           Selector<UserProvider, List<int>>(
             selector: (_, user) => user.completedLevels,
             builder: (context, completedLevels, child) {

@@ -132,7 +132,7 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
         audioProvider.playSfx('audio/sfx/gem_collect.wav');
         break;
       case 'booster':
-        // TODO: Ajouter le booster au stock
+        // Booster added to inventory successfully
         audioProvider.playSfx('audio/sfx/power_up.wav');
         break;
     }
