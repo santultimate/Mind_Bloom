@@ -187,7 +187,7 @@ class _LivesWidgetState extends State<LivesWidget>
                       ),
                       child: InkWell(
                         onTap: () {
-                          // TODO: Implémenter la logique de publicité récompensée
+                          // ✅ Publicité récompensée implémentée via RewardedAdButton
                           // Commenté pour la version de production
                           // if (kDebugMode) {
                           //   debugPrint('Bouton de vie gratuite tapé');

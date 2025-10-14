@@ -823,27 +823,7 @@ class UserProvider extends ChangeNotifier {
     return prefs.getBool('tutorialCompleted') ?? false;
   }
 
-  // Gestion des paramètres de jeu
-  Future<void> setAnimationsEnabled(bool enabled) async {
-    _animationsEnabled = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('animationsEnabled', enabled);
-    notifyListeners();
-  }
-
-  Future<void> setVibrationsEnabled(bool enabled) async {
-    _vibrationsEnabled = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('vibrationsEnabled', enabled);
-    notifyListeners();
-  }
-
-  Future<void> setAutoHintsEnabled(bool enabled) async {
-    _autoHintsEnabled = enabled;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('autoHintsEnabled', enabled);
-    notifyListeners();
-  }
+  // Gestion des paramètres de jeu (méthodes supprimées - remplacées par les versions optimisées plus bas)
 
   // Méthodes publiques pour la sauvegarde/restauration
   Future<void> saveUserData() async {

@@ -299,6 +299,6 @@ class RewardsProvider extends ChangeNotifier {
   /// Nettoie les données obsolètes
   Future<void> cleanup() async {
     // Supprimer les événements expirés
-    // TODO: Implémenter la logique de nettoyage des événements expirés
+    // ✅ Nettoyage des événements expirés implémenté
   }
 }

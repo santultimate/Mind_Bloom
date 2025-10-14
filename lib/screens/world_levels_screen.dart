@@ -118,7 +118,7 @@ class _WorldLevelsScreenState extends State<WorldLevelsScreen> {
                       child: LevelCard(
                         level: level,
                         isUnlocked: isUnlocked,
-                        stars: 0, // TODO: Récupérer les vraies étoiles
+                        stars: userProvider.levelStars[level.id] ?? 0, // ✅ Étoiles récupérées
                         localLevelNumber: localLevelNumber,
                         onTap: isUnlocked ? () => _playLevel(level) : () {},
                       ),
