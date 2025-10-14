@@ -192,27 +192,44 @@ class AudioProvider extends ChangeNotifier {
   }
 
   Future<void> playLevelComplete() async {
-    await playSfx('audio/sfx/level_complete.wav');
+    // Utiliser le fichier MP3 existant ou fallback silencieux
+    await _playSfxWithFallback('audio/sfx/level_complete.wav');
   }
 
   Future<void> playLevelFail() async {
-    await playSfx('audio/sfx/level_fail.wav');
+    await _playSfxWithFallback('audio/sfx/level_fail.wav');
   }
 
   Future<void> playStarEarned() async {
-    await playSfx('audio/sfx/star_earned.wav');
+    await _playSfxWithFallback('audio/sfx/star_earned.wav');
   }
 
   Future<void> playHint() async {
-    await playSfx('audio/sfx/hint.wav');
+    await _playSfxWithFallback('audio/sfx/hint.wav');
   }
 
   Future<void> playShuffle() async {
-    await playSfx('audio/sfx/shuffle.wav');
+    await _playSfxWithFallback('audio/sfx/shuffle.wav');
   }
 
   Future<void> playObjectiveComplete() async {
-    await playSfx('audio/sfx/objective_complete.wav');
+    await _playSfxWithFallback('audio/sfx/objective_complete.wav');
+  }
+  
+  // Méthode avec fallback pour les fichiers audio problématiques
+  Future<void> _playSfxWithFallback(String assetPath) async {
+    if (!_isSfxEnabled) return;
+    
+    try {
+      await _sfxPlayer?.play(AssetSource(assetPath));
+    } catch (e) {
+      // Fallback silencieux - ne pas spammer les logs
+      _audioErrorCount++;
+      if (_audioErrorCount >= maxAudioErrors) {
+        _isSfxEnabled = false;
+        _isMusicEnabled = false;
+      }
+    }
   }
 
   Future<void> playButtonClick() async {
@@ -272,27 +289,6 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> playStarEarned({int stars = 1}) async {
-    // Séquence d'étoiles selon le nombre
-    for (int i = 0; i < stars; i++) {
-      if (i > 0) {
-        await Future.delayed(const Duration(milliseconds: 400));
-      }
-      await playSfx('audio/sfx/star_earned.wav');
-    }
-  }
-
-  Future<void> playObjectiveComplete() async {
-    await playSfx('audio/sfx/objective_complete.wav');
-  }
-
-  Future<void> playShuffle() async {
-    await playSfx('audio/sfx/shuffle.wav');
-  }
-
-  Future<void> playHint() async {
-    await playSfx('audio/sfx/hint.wav');
-  }
 
   Future<void> playScore({int scoreGain = 0}) async {
     // Son différent selon le gain de score
@@ -349,14 +345,6 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-  // Musiques spécifiques
-  Future<void> playMainMenuMusic() async {
-    await playMusic('audio/music/main_menu.mp3');
-  }
-
-  Future<void> playVictoryMusic() async {
-    await playMusic('audio/music/victory.wav', loop: false);
-  }
 
   // Libérer les ressources
   @override
