@@ -9,6 +9,7 @@ import 'package:mind_bloom/screens/terms_of_service_screen.dart';
 import 'package:mind_bloom/screens/privacy_policy_screen.dart';
 import 'package:mind_bloom/screens/tutorial_screen.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
+import 'package:mind_bloom/utils/vibration_helper.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -48,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: l10n.enableDisableMusic,
                         value: audioProvider.isMusicEnabled,
                         onChanged: (value) {
+                          VibrationHelper.buttonPress(context);
                           audioProvider.toggleMusicEnabled();
                         },
                       ),
@@ -65,6 +67,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: l10n.enableDisableSfx,
                         value: audioProvider.isSfxEnabled,
                         onChanged: (value) {
+                          VibrationHelper.buttonPress(context);
                           audioProvider.toggleSfxEnabled();
                         },
                       ),
@@ -99,6 +102,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: l10n.enableDisableAnimations,
                         value: userProvider.animationsEnabled,
                         onChanged: (value) {
+                          VibrationHelper.buttonPress(context);
                           userProvider.setAnimationsEnabled(value);
                         },
                       ),
@@ -107,6 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         subtitle: l10n.enableDisableVibrations,
                         value: userProvider.vibrationsEnabled,
                         onChanged: (value) {
+                          VibrationHelper.buttonPress(context);
                           userProvider.setVibrationsEnabled(value);
                         },
                       ),

@@ -266,7 +266,7 @@ class _GameScreenState extends State<GameScreen> {
 
   void _onTileTap(Tile tile) {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
-    gameProvider.selectTile(tile);
+    gameProvider.selectTile(tile, context: context);
   }
 
   void _shuffleBoard() {

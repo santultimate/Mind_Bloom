@@ -903,6 +903,36 @@ class UserProvider extends ChangeNotifier {
   //   }
   // }
 
+  // Méthodes de gestion des paramètres de jeu
+  
+  /// Active ou désactive les animations
+  void setAnimationsEnabled(bool enabled) {
+    _animationsEnabled = enabled;
+    _saveUserData();
+    notifyListeners();
+  }
+  
+  /// Active ou désactive les vibrations
+  void setVibrationsEnabled(bool enabled) {
+    _vibrationsEnabled = enabled;
+    _saveUserData();
+    notifyListeners();
+  }
+  
+  /// Active ou désactive les indices automatiques
+  void setAutoHintsEnabled(bool enabled) {
+    _autoHintsEnabled = enabled;
+    _saveUserData();
+    notifyListeners();
+  }
+  
+  /// Marque le tutoriel comme terminé
+  void setTutorialCompleted(bool completed) {
+    _tutorialCompleted = completed;
+    _saveUserData();
+    notifyListeners();
+  }
+
   // 🚀 FONCTIONNALITÉS DEBUG (commentées pour la version de production)
 
   /// Active ou désactive le mode debug pour déverrouiller tous les niveaux

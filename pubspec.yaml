@@ -69,7 +69,7 @@ dependencies:
   crypto: ^3.0.3
   path_provider: ^2.1.2
   # Haptic Feedback - Commenté pour l'instant
-  # vibration: ^1.8.4
+  vibration: ^1.8.4
 
 dev_dependencies:
   flutter_test:

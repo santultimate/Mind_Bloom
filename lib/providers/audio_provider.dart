@@ -13,7 +13,7 @@ class AudioProvider extends ChangeNotifier {
   double _musicVolume = 0.7;
   double _sfxVolume = 1.0;
   String? _currentMusic;
-  
+
   // Compteur d'erreurs audio pour désactiver automatiquement en cas de problème
   int _audioErrorCount = 0;
   static const int maxAudioErrors = 5;
@@ -215,11 +215,11 @@ class AudioProvider extends ChangeNotifier {
   Future<void> playObjectiveComplete() async {
     await _playSfxWithFallback('audio/sfx/objective_complete.wav');
   }
-  
+
   // Méthode avec fallback pour les fichiers audio problématiques
   Future<void> _playSfxWithFallback(String assetPath) async {
     if (!_isSfxEnabled) return;
-    
+
     try {
       await _sfxPlayer?.play(AssetSource(assetPath));
     } catch (e) {
@@ -289,7 +289,6 @@ class AudioProvider extends ChangeNotifier {
     }
   }
 
-
   Future<void> playScore({int scoreGain = 0}) async {
     // Son différent selon le gain de score
     if (scoreGain >= 1000) {
@@ -344,7 +343,6 @@ class AudioProvider extends ChangeNotifier {
       await playSfx('audio/sfx/coin_collect.wav');
     }
   }
-
 
   // Libérer les ressources
   @override

@@ -6,6 +6,7 @@ import '../models/tile.dart';
 import '../models/level.dart';
 import 'collection_provider.dart';
 import 'user_provider.dart';
+import '../utils/vibration_helper.dart';
 
 class GameProvider extends ChangeNotifier {
   List<List<Tile?>> _grid = [];
@@ -552,25 +553,33 @@ class GameProvider extends ChangeNotifier {
   }
 
   /// Sélection / Swap
-  void selectTile(Tile tile) {
+  void selectTile(Tile tile, {BuildContext? context}) {
     if (_isAnimating || _isSwapping) return;
 
     if (_selectedTile == null) {
       _selectedTile = tile;
       _clearPreview();
+      // Vibration pour sélection de tuile
+      if (context != null) {
+        VibrationHelper.selectTile(context);
+      }
     } else {
       if (_areAdjacent(_selectedTile!, tile)) {
-        _startSwapAnimation(_selectedTile!, tile);
+        _startSwapAnimation(_selectedTile!, tile, context: context);
       } else {
         _selectedTile = tile;
         _clearPreview();
+        // Vibration pour changement de sélection
+        if (context != null) {
+          VibrationHelper.selectTile(context);
+        }
       }
     }
     notifyListeners();
   }
 
   /// Démarre l'animation de permutation
-  void _startSwapAnimation(Tile tile1, Tile tile2) {
+  void _startSwapAnimation(Tile tile1, Tile tile2, {BuildContext? context}) {
     _isSwapping = true;
     _swappingTile1 = tile1;
     _swappingTile2 = tile2;
@@ -579,17 +588,17 @@ class GameProvider extends ChangeNotifier {
 
     // Effectuer la permutation après un court délai pour l'animation
     Future.delayed(const Duration(milliseconds: 400), () {
-      _executeSwap(tile1, tile2);
+      _executeSwap(tile1, tile2, context: context);
     });
   }
 
   /// Exécute la permutation réelle
-  void _executeSwap(Tile tile1, Tile tile2) {
+  void _executeSwap(Tile tile1, Tile tile2, {BuildContext? context}) {
     _swapTiles(tile1, tile2);
 
     if (_hasMatches()) {
       _movesLeft--;
-      _processMatches();
+      _processMatches(context: context);
     } else {
       // Swap invalide → revert avec animation
       Future.delayed(const Duration(milliseconds: 200), () {
@@ -726,7 +735,7 @@ class GameProvider extends ChangeNotifier {
 
   /// Process complet : matches → suppression → gravité → refill → cascade
   /// 🔧 OPTIMISÉ: Utilisation de _batchUpdate pour réduire les rebuilds
-  Future<void> _processMatches() async {
+  Future<void> _processMatches({BuildContext? context}) async {
     if (_isAnimating) return;
     _isAnimating = true;
 
@@ -746,6 +755,12 @@ class GameProvider extends ChangeNotifier {
       if (comboCount >= 3) comboMultiplier = 3;
       if (comboCount >= 4) comboMultiplier = 4;
       if (comboCount >= 5) comboMultiplier = 5;
+
+      // Vibration pour les matches
+      if (context != null && matches.isNotEmpty) {
+        final totalMatchSize = matches.fold<int>(0, (sum, match) => sum + match.length);
+        VibrationHelper.tileMatch(context, matchSize: totalMatchSize);
+      }
 
       // 🔧 GROUPER: suppression, score et objectifs en un seul update
       _batchUpdate(() {
