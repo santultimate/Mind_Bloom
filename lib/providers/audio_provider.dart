@@ -13,6 +13,10 @@ class AudioProvider extends ChangeNotifier {
   double _musicVolume = 0.7;
   double _sfxVolume = 1.0;
   String? _currentMusic;
+  
+  // Compteur d'erreurs audio pour désactiver automatiquement en cas de problème
+  int _audioErrorCount = 0;
+  static const int maxAudioErrors = 5;
 
   // Getters
   bool get isMusicEnabled => _isMusicEnabled;
@@ -72,9 +76,7 @@ class AudioProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // Gestion d'erreur silencieuse pour éviter le spam dans les logs
-      if (kDebugMode) {
-        // debugPrint('Erreur audio (ignorée): $e');
-      }
+      // Les erreurs audio ne doivent pas interrompre le gameplay
     }
   }
 
@@ -104,9 +106,12 @@ class AudioProvider extends ChangeNotifier {
       await _sfxPlayer?.play(AssetSource(assetPath));
       // ✅ PAS de notifyListeners() ici - Les SFX ne changent pas l'état de l'UI
     } catch (e) {
-      debugPrint(
-          'Erreur lors de la lecture du SFX: Unable to load asset: "$assetPath".');
-      // Ne pas afficher l'erreur en production pour éviter le spam
+      // Gestion d'erreur silencieuse pour éviter le spam dans les logs
+      _audioErrorCount++;
+      if (_audioErrorCount >= maxAudioErrors) {
+        _isSfxEnabled = false;
+        _isMusicEnabled = false;
+      }
     }
   }
 
@@ -194,6 +199,22 @@ class AudioProvider extends ChangeNotifier {
     await playSfx('audio/sfx/level_fail.wav');
   }
 
+  Future<void> playStarEarned() async {
+    await playSfx('audio/sfx/star_earned.wav');
+  }
+
+  Future<void> playHint() async {
+    await playSfx('audio/sfx/hint.wav');
+  }
+
+  Future<void> playShuffle() async {
+    await playSfx('audio/sfx/shuffle.wav');
+  }
+
+  Future<void> playObjectiveComplete() async {
+    await playSfx('audio/sfx/objective_complete.wav');
+  }
+
   Future<void> playButtonClick() async {
     await playSfx('audio/sfx/button_click.wav');
   }
@@ -219,6 +240,11 @@ class AudioProvider extends ChangeNotifier {
   // Musique de gameplay
   Future<void> playGameplayMusic() async {
     await playMusic('audio/music/gameplay.mp3', loop: true);
+  }
+
+  // Musique de victoire
+  Future<void> playVictoryMusic() async {
+    await playMusic('audio/music/victory.wav', loop: false);
   }
 
   // Reprendre la musique de fond après le jeu
