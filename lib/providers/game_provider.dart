@@ -1294,8 +1294,8 @@ class GameProvider extends ChangeNotifier {
 
     // Bonus de mouvements supplémentaires
     if (bonuses.containsKey(BonusType.extraMoves)) {
-      _movesLeft = (_movesLeft + bonuses[BonusType.extraMoves]!.toInt())
-          .clamp(0, _currentLevel!.maxMoves);
+      _movesLeft = _movesLeft + bonuses[BonusType.extraMoves]!.toInt();
+      // Les extra moves peuvent dépasser maxMoves - c'est le but des bonus !
     }
   }
 
