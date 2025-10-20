@@ -277,7 +277,7 @@ class ObjectivePanel extends StatelessWidget {
       case LevelObjectiveType.clearBlockers:
         return Icons.block;
       case LevelObjectiveType.reachScore:
-        return Icons.star;
+        return Icons.wb_sunny; // 🔧 Corrigé: soleil au lieu d'étoile
       case LevelObjectiveType.freeCreature:
         return Icons.pets;
       case LevelObjectiveType.clearJelly:

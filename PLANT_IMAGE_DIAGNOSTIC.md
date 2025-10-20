@@ -218,3 +218,5 @@ ls -la assets/images/plants/
 **Diagnostic terminé et corrections appliquées !** 🔧✅
 
 
+
+

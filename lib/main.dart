@@ -25,12 +25,13 @@ void main() async {
   // Initialize Firebase - Commenté pour l'instant
   // await Firebase.initializeApp();
 
-  // ✅ Initialiser AdMob correctement
-  try {
-    await MobileAds.instance.initialize();
-  } catch (e) {
+  // ✅ Initialiser AdMob en arrière-plan pour éviter les ANR
+  // Avec le flag OPTIMIZE_INITIALIZATION dans AndroidManifest.xml,
+  // l'initialisation se fait automatiquement de manière optimisée
+  MobileAds.instance.initialize().catchError((error) {
     // AdMob initialization error handled silently in production
-  }
+    return;
+  });
 
   runApp(const MindBloomApp());
 }

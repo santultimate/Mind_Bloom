@@ -5,7 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AudioProvider extends ChangeNotifier {
   // Audio players
   AudioPlayer? _musicPlayer;
-  AudioPlayer? _sfxPlayer;
+  final AudioPool? _sfxPool = null; // Pool pour les effets sonores
+
+  // 🔧 SOLUTION FINALE: Utiliser AudioCache pour les SFX (plus stable)
+  final Map<String, DateTime> _lastSfxPlay = {};
+  static const Duration _sfxCooldown = Duration(milliseconds: 100);
 
   // État audio
   bool _isMusicEnabled = true;
@@ -27,17 +31,27 @@ class AudioProvider extends ChangeNotifier {
 
   // Initialiser l'audio
   Future<void> initialize() async {
-    _musicPlayer = AudioPlayer();
-    _sfxPlayer = AudioPlayer();
+    try {
+      _musicPlayer = AudioPlayer();
 
-    // Charger les préférences
-    await _loadPreferences();
+      // Configurer le mode de libération automatique pour la musique
+      await _musicPlayer?.setReleaseMode(ReleaseMode.loop);
 
-    // Configurer les volumes
-    await _musicPlayer?.setVolume(_isMusicEnabled ? _musicVolume : 0.0);
-    await _sfxPlayer?.setVolume(_isSfxEnabled ? _sfxVolume : 0.0);
+      // Charger les préférences
+      await _loadPreferences();
 
-    notifyListeners();
+      // Configurer les volumes
+      if (_musicPlayer != null) {
+        await _musicPlayer!.setVolume(_isMusicEnabled ? _musicVolume : 0.0);
+      }
+
+      notifyListeners();
+    } catch (e) {
+      _audioErrorCount++;
+      if (kDebugMode) {
+        debugPrint('Audio initialization error: $e');
+      }
+    }
   }
 
   // Charger les préférences
@@ -65,45 +79,78 @@ class AudioProvider extends ChangeNotifier {
     if (!_isMusicEnabled || _currentMusic == assetPath) return;
 
     try {
-      await _musicPlayer?.stop();
-      await _musicPlayer?.play(AssetSource(assetPath));
+      // 🔧 PROTECTION: Vérifier que le player existe
+      if (_musicPlayer == null) return;
 
-      if (loop) {
-        await _musicPlayer?.setReleaseMode(ReleaseMode.loop);
-      }
+      await _musicPlayer!.stop();
+      await _musicPlayer!
+          .setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
+      await _musicPlayer!.play(AssetSource(assetPath));
 
       _currentMusic = assetPath;
       notifyListeners();
     } catch (e) {
       // Gestion d'erreur silencieuse pour éviter le spam dans les logs
-      // Les erreurs audio ne doivent pas interrompre le gameplay
+      _audioErrorCount++;
+      if (_audioErrorCount >= maxAudioErrors) {
+        _isMusicEnabled = false;
+      }
     }
   }
 
   // Arrêter la musique
   Future<void> stopMusic() async {
-    await _musicPlayer?.stop();
-    _currentMusic = null;
-    notifyListeners();
+    try {
+      if (_musicPlayer != null) {
+        await _musicPlayer!.stop();
+      }
+      _currentMusic = null;
+      notifyListeners();
+    } catch (e) {
+      _audioErrorCount++;
+    }
   }
 
   // Pause/Reprendre la musique
   Future<void> toggleMusic() async {
-    if (_currentMusic != null) {
-      await _musicPlayer?.pause();
-    } else if (_isMusicEnabled) {
-      await _musicPlayer?.resume();
+    try {
+      if (_musicPlayer == null) return;
+
+      if (_currentMusic != null) {
+        await _musicPlayer!.pause();
+      } else if (_isMusicEnabled) {
+        await _musicPlayer!.resume();
+      }
+      notifyListeners();
+    } catch (e) {
+      _audioErrorCount++;
     }
-    notifyListeners();
   }
 
   // Jouer un effet sonore
-  /// 🔧 OPTIMISÉ: Pas de notifyListeners() pour les SFX (pas de changement d'état UI)
+  /// 🔧 SOLUTION FINALE: Créer un nouveau player pour chaque SFX (libération automatique)
   Future<void> playSfx(String assetPath) async {
     if (!_isSfxEnabled) return;
 
+    // 🔧 Cooldown pour éviter de jouer le même son trop rapidement
+    final now = DateTime.now();
+    final lastPlay = _lastSfxPlay[assetPath];
+    if (lastPlay != null && now.difference(lastPlay) < _sfxCooldown) {
+      return; // Son joué trop récemment, ignorer
+    }
+    _lastSfxPlay[assetPath] = now;
+
     try {
-      await _sfxPlayer?.play(AssetSource(assetPath));
+      // 🔧 SOLUTION: Créer un nouveau player pour chaque SFX
+      // Il sera automatiquement libéré après lecture
+      final player = AudioPlayer();
+      await player.setVolume(_sfxVolume);
+      await player.setReleaseMode(ReleaseMode.release);
+
+      // Jouer et libérer automatiquement
+      await player.play(AssetSource(assetPath));
+
+      // Le player sera automatiquement disposé grâce à ReleaseMode.release
       // ✅ PAS de notifyListeners() ici - Les SFX ne changent pas l'état de l'UI
     } catch (e) {
       // Gestion d'erreur silencieuse pour éviter le spam dans les logs
@@ -119,14 +166,20 @@ class AudioProvider extends ChangeNotifier {
   Future<void> toggleMusicEnabled() async {
     _isMusicEnabled = !_isMusicEnabled;
 
-    if (_isMusicEnabled) {
-      await _musicPlayer?.setVolume(_musicVolume);
-      if (_currentMusic != null) {
-        await _musicPlayer?.resume();
+    try {
+      if (_musicPlayer != null) {
+        if (_isMusicEnabled) {
+          await _musicPlayer!.setVolume(_musicVolume);
+          if (_currentMusic != null) {
+            await _musicPlayer!.resume();
+          }
+        } else {
+          await _musicPlayer!.setVolume(0.0);
+          await _musicPlayer!.pause();
+        }
       }
-    } else {
-      await _musicPlayer?.setVolume(0.0);
-      await _musicPlayer?.pause();
+    } catch (e) {
+      _audioErrorCount++;
     }
 
     await _savePreferences();
@@ -136,13 +189,7 @@ class AudioProvider extends ChangeNotifier {
   // Activer/Désactiver les effets sonores
   Future<void> toggleSfxEnabled() async {
     _isSfxEnabled = !_isSfxEnabled;
-
-    if (_isSfxEnabled) {
-      await _sfxPlayer?.setVolume(_sfxVolume);
-    } else {
-      await _sfxPlayer?.setVolume(0.0);
-    }
-
+    // Les SFX sont maintenant créés à la demande, pas besoin de gérer un player permanent
     await _savePreferences();
     notifyListeners();
   }
@@ -151,8 +198,12 @@ class AudioProvider extends ChangeNotifier {
   Future<void> setMusicVolume(double volume) async {
     _musicVolume = volume.clamp(0.0, 1.0);
 
-    if (_isMusicEnabled) {
-      await _musicPlayer?.setVolume(_musicVolume);
+    try {
+      if (_isMusicEnabled && _musicPlayer != null) {
+        await _musicPlayer!.setVolume(_musicVolume);
+      }
+    } catch (e) {
+      _audioErrorCount++;
     }
 
     await _savePreferences();
@@ -162,11 +213,7 @@ class AudioProvider extends ChangeNotifier {
   // Changer le volume des effets sonores
   Future<void> setSfxVolume(double volume) async {
     _sfxVolume = volume.clamp(0.0, 1.0);
-
-    if (_isSfxEnabled) {
-      await _sfxPlayer?.setVolume(_sfxVolume);
-    }
-
+    // Le volume sera appliqué lors de la prochaine lecture de SFX
     await _savePreferences();
     notifyListeners();
   }
@@ -218,18 +265,8 @@ class AudioProvider extends ChangeNotifier {
 
   // Méthode avec fallback pour les fichiers audio problématiques
   Future<void> _playSfxWithFallback(String assetPath) async {
-    if (!_isSfxEnabled) return;
-
-    try {
-      await _sfxPlayer?.play(AssetSource(assetPath));
-    } catch (e) {
-      // Fallback silencieux - ne pas spammer les logs
-      _audioErrorCount++;
-      if (_audioErrorCount >= maxAudioErrors) {
-        _isSfxEnabled = false;
-        _isMusicEnabled = false;
-      }
-    }
+    // Utilise la méthode playSfx() qui gère déjà tout
+    await playSfx(assetPath);
   }
 
   Future<void> playButtonClick() async {
@@ -279,8 +316,8 @@ class AudioProvider extends ChangeNotifier {
     if (comboCount >= 5) {
       await playSfx('audio/sfx/combo.mp3');
       // Son supplémentaire pour les méga combos
-      Future.delayed(const Duration(milliseconds: 300), () {
-        playSfx('audio/sfx/special_match.wav');
+      Future.delayed(const Duration(milliseconds: 300), () async {
+        await playSfx('audio/sfx/special_match.wav');
       });
     } else if (comboCount >= 3) {
       await playSfx('audio/sfx/combo.mp3');
@@ -307,23 +344,23 @@ class AudioProvider extends ChangeNotifier {
   // Nouveaux effets sonores pour l'engagement
   Future<void> playLevelUp() async {
     await playSfx('audio/sfx/star_earned.wav');
-    Future.delayed(const Duration(milliseconds: 300), () {
-      playSfx('audio/sfx/level_complete.wav');
+    Future.delayed(const Duration(milliseconds: 300), () async {
+      await playSfx('audio/sfx/level_complete.wav');
     });
   }
 
   Future<void> playPlantUnlock() async {
     await playSfx('audio/sfx/objective_complete.wav');
-    Future.delayed(const Duration(milliseconds: 200), () {
-      playSfx('audio/sfx/star_earned.wav');
+    Future.delayed(const Duration(milliseconds: 200), () async {
+      await playSfx('audio/sfx/star_earned.wav');
     });
   }
 
   Future<void> playMilestone() async {
     // Son spécial pour les niveaux milestone (5, 10, 15, etc.)
     await playSfx('audio/sfx/level_complete.wav');
-    Future.delayed(const Duration(milliseconds: 500), () {
-      playSfx('audio/sfx/special_match.wav');
+    Future.delayed(const Duration(milliseconds: 500), () async {
+      await playSfx('audio/sfx/special_match.wav');
     });
   }
 
@@ -331,13 +368,13 @@ class AudioProvider extends ChangeNotifier {
     // Son de bonus de série
     if (streak >= 10) {
       await playSfx('audio/sfx/special_match.wav');
-      Future.delayed(const Duration(milliseconds: 400), () {
-        playSfx('audio/sfx/level_complete.wav');
+      Future.delayed(const Duration(milliseconds: 400), () async {
+        await playSfx('audio/sfx/level_complete.wav');
       });
     } else if (streak >= 5) {
       await playSfx('audio/sfx/star_earned.wav');
-      Future.delayed(const Duration(milliseconds: 300), () {
-        playSfx('audio/sfx/objective_complete.wav');
+      Future.delayed(const Duration(milliseconds: 300), () async {
+        await playSfx('audio/sfx/objective_complete.wav');
       });
     } else {
       await playSfx('audio/sfx/coin_collect.wav');
@@ -347,8 +384,17 @@ class AudioProvider extends ChangeNotifier {
   // Libérer les ressources
   @override
   void dispose() {
-    _musicPlayer?.dispose();
-    _sfxPlayer?.dispose();
+    try {
+      _musicPlayer?.stop();
+      _musicPlayer?.dispose();
+      _musicPlayer = null;
+    } catch (e) {
+      // Ignore errors during disposal
+    }
+
+    // Les SFX players sont maintenant créés/libérés automatiquement
+    // Pas besoin de les disposer manuellement
+
     super.dispose();
   }
 }
