@@ -6,36 +6,60 @@ import 'package:flutter/foundation.dart';
 /// ⚠️ IMPORTANT : Ces sont des IDs de TEST fournis par Google
 /// Pour la production, remplacez par vos vrais IDs AdMob
 class AdMobConfig {
+  // Activez cette valeur pour utiliser automatiquement les blocs d'annonces en enchère.
+  static const bool useBiddingAdsByDefault = false;
+
   // IDs d'application AdMob (Production IDs)
   static String get appId {
     if (kIsWeb) return 'ca-app-pub-3940256099942544~1458002511'; // Web test ID
     return Platform.isAndroid
-        ? 'ca-app-pub-7487587531173203~3347511713' // Production ID Android
+        ? 'ca-app-pub-7487587531173203~1678854300' // Production ID Android (Email AdMob)
         : 'ca-app-pub-3940256099942544~1458002511'; // Test ID iOS (à remplacer)
   }
 
-  // IDs des bannières publicitaires (Production IDs)
-  static String get bannerAdUnitId {
+  // IDs des bannières publicitaires (Production IDs - CORRIGÉS ✅)
+  static String get bannerAdUnitId =>
+      getBannerAdUnitId(useBidding: useBiddingAdsByDefault);
+
+  static String getBannerAdUnitId({bool useBidding = false}) {
     if (kIsWeb) return 'ca-app-pub-3940256099942544/2934735716'; // Web test ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-7487587531173203/2035914351' // Production ID Android
-        : 'ca-app-pub-3940256099942544/2934735716'; // Test ID iOS (à remplacer)
+    if (!Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/2934735716'; // Test ID iOS (à remplacer)
+    }
+    if (useBidding) {
+      return _androidBannerBiddingAdUnitId;
+    }
+    return 'ca-app-pub-7487587531173203/4186803428'; // ✅ CORRECT: Bannière Mind Bloom
   }
 
-  // IDs des publicités interstitielles (Production IDs)
-  static String get interstitialAdUnitId {
+  // IDs des publicités interstitielles (Production IDs - CORRIGÉS ✅)
+  static String get interstitialAdUnitId =>
+      getInterstitialAdUnitId(useBidding: useBiddingAdsByDefault);
+
+  static String getInterstitialAdUnitId({bool useBidding = false}) {
     if (kIsWeb) return 'ca-app-pub-3940256099942544/4411468910'; // Web test ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-7487587531173203/3213210752' // Production ID Android
-        : 'ca-app-pub-3940256099942544/4411468910'; // Test ID iOS (à remplacer)
+    if (!Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/4411468910'; // Test ID iOS (à remplacer)
+    }
+    if (useBidding) {
+      return _androidInterstitialBiddingAdUnitId;
+    }
+    return 'ca-app-pub-7487587531173203/5723693480'; // ✅ CORRECT: Interstitiel Mind Bloom
   }
 
-  // IDs des publicités récompensées (Production IDs)
-  static String get rewardedAdUnitId {
+  // IDs des publicités récompensées (Production IDs - CORRIGÉS ✅)
+  static String get rewardedAdUnitId =>
+      getRewardedAdUnitId(useBidding: useBiddingAdsByDefault);
+
+  static String getRewardedAdUnitId({bool useBidding = false}) {
     if (kIsWeb) return 'ca-app-pub-3940256099942544/1712485313'; // Web test ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-7487587531173203/9587047415' // Production ID Android
-        : 'ca-app-pub-3940256099942544/1712485313'; // Test ID iOS (à remplacer)
+    if (!Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/1712485313'; // Test ID iOS (à remplacer)
+    }
+    if (useBidding) {
+      return _androidRewardedBiddingAdUnitId;
+    }
+    return 'ca-app-pub-7487587531173203/3097530149'; // ✅ CORRECT: rewared_mind bloom
   }
 
   // Configuration des publicités
@@ -53,6 +77,14 @@ class AdMobConfig {
   static const bool showBanners = true;
   static const bool showInterstitials = true;
   static const bool showRewardedAds = true;
+
+  // IDs spécifiques pour les blocs d'enchères (bidding) - Android
+  static const String _androidBannerBiddingAdUnitId =
+      'ca-app-pub-7487587531173203/2853987568';
+  static const String _androidInterstitialBiddingAdUnitId =
+      'ca-app-pub-7487587531173203/5002137161';
+  static const String _androidRewardedBiddingAdUnitId =
+      'ca-app-pub-7487587531173203/2480641958';
 }
 
 /// IDs de production (à utiliser en production)

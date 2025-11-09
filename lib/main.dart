@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-// import 'package:firebase_core/firebase_core.dart';
+import 'dart:async';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:mind_bloom/providers/game_provider.dart';
 import 'package:mind_bloom/providers/audio_provider.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
@@ -18,22 +20,49 @@ import 'package:mind_bloom/providers/event_provider.dart';
 import 'package:mind_bloom/screens/splash_screen.dart';
 import 'package:mind_bloom/constants/app_theme.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
+import 'package:mind_bloom/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Firebase - Commenté pour l'instant
-  // await Firebase.initializeApp();
+  await _initializeFirebase();
 
   // ✅ Initialiser AdMob en arrière-plan pour éviter les ANR
   // Avec le flag OPTIMIZE_INITIALIZATION dans AndroidManifest.xml,
   // l'initialisation se fait automatiquement de manière optimisée
-  MobileAds.instance.initialize().catchError((error) {
-    // AdMob initialization error handled silently in production
-    return;
-  });
+  unawaited(_initializeAdMob());
 
   runApp(const MindBloomApp());
+}
+
+/// Initialise AdMob en arrière-plan
+Future<void> _initializeAdMob() async {
+  try {
+    await MobileAds.instance.initialize();
+  } catch (error) {
+    // AdMob initialization error handled silently in production
+  }
+}
+
+Future<void> _initializeFirebase() async {
+  if (kIsWeb) {
+    return;
+  }
+
+  if (defaultTargetPlatform != TargetPlatform.android) {
+    // Configuration iOS et autres plateformes à ajouter ultérieurement.
+    return;
+  }
+
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (error) {
+    if (kDebugMode) {
+      debugPrint('Firebase initialization failed: $error');
+    }
+  }
 }
 
 class MindBloomApp extends StatelessWidget {
@@ -164,14 +193,20 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
       await userProvider.initializeUser();
 
+      if (!mounted) return;
+
       // Initialiser le WorldProvider et le connecter au UserProvider
       final worldProvider = Provider.of<WorldProvider>(context, listen: false);
       await worldProvider.initialize(userProvider);
+
+      if (!mounted) return;
 
       // Initialiser le GameProgressionProvider
       final gameProgressionProvider =
           Provider.of<GameProgressionProvider>(context, listen: false);
       gameProgressionProvider.initialize(userProvider, worldProvider);
+
+      if (!mounted) return;
 
       // Obtenir le CollectionProvider
       final collectionProvider =

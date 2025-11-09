@@ -2,12 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/admob_config.dart';
+import '../services/ecpm_manager.dart';
 
 class AdProvider extends ChangeNotifier {
   // IDs des publicités (utilise la configuration centralisée)
-  static String get _bannerAdUnitId => AdMobConfig.bannerAdUnitId;
-  static String get _interstitialAdUnitId => AdMobConfig.interstitialAdUnitId;
-  static String get _rewardedAdUnitId => AdMobConfig.rewardedAdUnitId;
+  String get _bannerAdUnitId =>
+      AdMobConfig.getBannerAdUnitId(useBidding: _useBiddingAds);
+  String get _interstitialAdUnitId =>
+      AdMobConfig.getInterstitialAdUnitId(useBidding: _useBiddingAds);
+  String get _rewardedAdUnitId =>
+      AdMobConfig.getRewardedAdUnitId(useBidding: _useBiddingAds);
 
   // Variables d'état
   bool _isInitialized = false;
@@ -19,10 +23,11 @@ class AdProvider extends ChangeNotifier {
   int _totalAdsWatched = 0;
   int _consecutiveRewardedAds = 0;
   DateTime? _lastRewardedAdTime;
-  
+  bool _useBiddingAds = AdMobConfig.useBiddingAdsByDefault;
+
   // 🔧 OPTIMISÉ: Suivi des défaites consécutives pour éviter les pubs intrusives
   int _consecutiveLosses = 0;
-  
+
   // 🔧 OPTIMISÉ: Cooldown après une session intensive
   DateTime? _lastInterstitialTime;
   static const Duration _minTimeBetweenInterstitials = Duration(minutes: 2);
@@ -40,6 +45,7 @@ class AdProvider extends ChangeNotifier {
   int get rewardedAdsWatched => _rewardedAdsWatched;
   int get totalAdsWatched => _totalAdsWatched;
   int get consecutiveRewardedAds => _consecutiveRewardedAds;
+  bool get useBiddingAds => _useBiddingAds;
 
   // Initialisation
   Future<void> initialize() async {
@@ -85,6 +91,8 @@ class AdProvider extends ChangeNotifier {
     _rewardedAdsWatched = prefs.getInt('rewarded_ads_watched') ?? 0;
     _totalAdsWatched = prefs.getInt('total_ads_watched') ?? 0;
     _consecutiveRewardedAds = prefs.getInt('consecutive_rewarded_ads') ?? 0;
+    _useBiddingAds =
+        prefs.getBool('use_bidding_ads') ?? AdMobConfig.useBiddingAdsByDefault;
 
     final lastRewardedAdTimeString = prefs.getString('last_rewarded_ad_time');
     if (lastRewardedAdTimeString != null) {
@@ -102,6 +110,7 @@ class AdProvider extends ChangeNotifier {
     await prefs.setInt('rewarded_ads_watched', _rewardedAdsWatched);
     await prefs.setInt('total_ads_watched', _totalAdsWatched);
     await prefs.setInt('consecutive_rewarded_ads', _consecutiveRewardedAds);
+    await prefs.setBool('use_bidding_ads', _useBiddingAds);
 
     if (_lastRewardedAdTime != null) {
       await prefs.setString(
@@ -141,6 +150,19 @@ class AdProvider extends ChangeNotifier {
             // debugPrint('Banner ad closed');
           }
         },
+        // 📊 eCPM: Enregistrer l'impression de la bannière
+        onAdImpression: (ad) {
+          // Enregistrer l'impression (revenu sera ajouté via onPaidEvent si disponible)
+          EcpmManager.recordImpression(AdType.banner);
+        },
+        // 📊 eCPM: Enregistrer le revenu de la bannière
+        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
+          final revenue = valueMicros / 1000000.0;
+          EcpmManager.recordRevenue(AdType.banner, revenue);
+          if (kDebugMode) {
+            debugPrint('💰 Banner ad revenue: \$${revenue.toStringAsFixed(4)}');
+          }
+        },
       ),
     );
   }
@@ -157,6 +179,14 @@ class AdProvider extends ChangeNotifier {
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
             interstitialAd = ad;
+            ad.onPaidEvent = (adEvent, valueMicros, precision, currencyCode) {
+              final revenue = valueMicros / 1000000.0;
+              EcpmManager.recordRevenue(AdType.interstitial, revenue);
+              if (kDebugMode) {
+                debugPrint(
+                    '💰 Interstitial ad revenue: \$${revenue.toStringAsFixed(4)}');
+              }
+            };
             if (kDebugMode) {
               debugPrint(
                   '✅ Interstitial ad loaded successfully - Unit ID: $_interstitialAdUnitId');
@@ -200,6 +230,8 @@ class AdProvider extends ChangeNotifier {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
         adShown = true;
+        // 📊 eCPM: Enregistrer l'impression de l'interstitielle
+        EcpmManager.recordImpression(AdType.interstitial);
         if (kDebugMode) {
           // debugPrint('Interstitial ad showed full screen content');
         }
@@ -220,6 +252,10 @@ class AdProvider extends ChangeNotifier {
       },
     );
 
+    // 📊 eCPM: Note: Le revenu sera disponible via l'API AdMob Reporting
+    // Pour l'instant, on enregistre seulement l'impression
+    // Le revenu peut être ajouté manuellement via EcpmManager.recordImpression() avec revenue
+
     await ad.show();
     return adShown;
   }
@@ -236,6 +272,14 @@ class AdProvider extends ChangeNotifier {
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
             rewardedAd = ad;
+            ad.onPaidEvent = (adEvent, valueMicros, precision, currencyCode) {
+              final revenue = valueMicros / 1000000.0;
+              EcpmManager.recordRevenue(AdType.rewarded, revenue);
+              if (kDebugMode) {
+                debugPrint(
+                    '💰 Rewarded ad revenue: \$${revenue.toStringAsFixed(4)}');
+              }
+            };
             if (kDebugMode) {
               debugPrint(
                   '✅ Rewarded ad loaded successfully - Unit ID: $_rewardedAdUnitId');
@@ -274,6 +318,8 @@ class AdProvider extends ChangeNotifier {
     bool rewardEarned = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
+        // 📊 eCPM: Enregistrer l'impression de la publicité récompensée
+        EcpmManager.recordImpression(AdType.rewarded);
         if (kDebugMode) {
           // debugPrint('Rewarded ad showed full screen content');
         }
@@ -291,6 +337,10 @@ class AdProvider extends ChangeNotifier {
         }
       },
     );
+
+    // 📊 eCPM: Note: Le revenu sera disponible via l'API AdMob Reporting
+    // Pour l'instant, on enregistre seulement l'impression
+    // Le revenu peut être ajouté manuellement via EcpmManager.recordImpression() avec revenue
 
     await ad.show(
       onUserEarnedReward: (ad, reward) {
@@ -321,14 +371,16 @@ class AdProvider extends ChangeNotifier {
   }
 
   // 🔧 OPTIMISÉ: Affichage des pubs interstitielles moins intrusif
-  bool shouldShowInterstitialAdOnLevelComplete(int currentLevel, {int stars = 0, bool won = true}) {
+  bool shouldShowInterstitialAdOnLevelComplete(int currentLevel,
+      {int stars = 0, bool won = true}) {
     if (!adsEnabled) return false;
 
     // ✅ JAMAIS de pub après une DÉFAITE - Le joueur est déjà frustré
     if (!won) {
       _consecutiveLosses++;
       if (kDebugMode) {
-        debugPrint('❌ Pas de pub après défaite ($_consecutiveLosses consécutive(s))');
+        debugPrint(
+            '❌ Pas de pub après défaite ($_consecutiveLosses consécutive(s))');
       }
       return false;
     } else {
@@ -357,7 +409,8 @@ class AdProvider extends ChangeNotifier {
       if (timeSinceLastAd < _minTimeBetweenInterstitials) {
         if (kDebugMode) {
           final remainingTime = _minTimeBetweenInterstitials - timeSinceLastAd;
-          debugPrint('⏱️ Cooldown actif - ${remainingTime.inSeconds}s restantes');
+          debugPrint(
+              '⏱️ Cooldown actif - ${remainingTime.inSeconds}s restantes');
         }
         return false;
       }
@@ -376,11 +429,12 @@ class AdProvider extends ChangeNotifier {
     }
 
     if (kDebugMode) {
-      debugPrint('⏭️ Pas de pub (seulement $levelsSinceLastAd niveau(x) depuis la dernière)');
+      debugPrint(
+          '⏭️ Pas de pub (seulement $levelsSinceLastAd niveau(x) depuis la dernière)');
     }
     return false;
   }
-  
+
   // Réinitialiser le compteur de défaites consécutives
   void resetConsecutiveLosses() {
     _consecutiveLosses = 0;
@@ -389,6 +443,14 @@ class AdProvider extends ChangeNotifier {
   // Activer/désactiver les publicités
   Future<void> setAdsEnabled(bool enabled) async {
     _adsEnabled = enabled;
+    await _saveUserPreferences();
+    notifyListeners();
+  }
+
+  // Activer/désactiver l'utilisation des blocs d'annonces en enchère
+  Future<void> setUseBiddingAds(bool enabled) async {
+    if (_useBiddingAds == enabled) return;
+    _useBiddingAds = enabled;
     await _saveUserPreferences();
     notifyListeners();
   }
@@ -416,6 +478,7 @@ class AdProvider extends ChangeNotifier {
       'rewardedAdsWatched': _rewardedAdsWatched,
       'totalAdsWatched': _totalAdsWatched,
       'consecutiveRewardedAds': _consecutiveRewardedAds,
+      'useBiddingAds': _useBiddingAds,
     };
   }
 
@@ -495,5 +558,41 @@ class AdProvider extends ChangeNotifier {
       default:
         return {'coins': 25};
     }
+  }
+
+  // 📊 eCPM: Obtenir l'eCPM pour un type de publicité
+  Future<double?> getEcpm(AdType adType) async {
+    return await EcpmManager.getEcpm(adType);
+  }
+
+  // 📊 eCPM: Obtenir l'eCPM global (toutes publicités)
+  Future<double?> getGlobalEcpm() async {
+    return await EcpmManager.getGlobalEcpm();
+  }
+
+  // 📊 eCPM: Obtenir les statistiques complètes pour un type de publicité
+  Future<Map<String, dynamic>> getEcpmStats(AdType adType) async {
+    return await EcpmManager.getStats(adType);
+  }
+
+  // 📊 eCPM: Obtenir toutes les statistiques eCPM
+  Future<Map<String, dynamic>> getAllEcpmStats() async {
+    return await EcpmManager.getAllStats();
+  }
+
+  // 📊 eCPM: Obtenir le type de publicité le plus performant
+  Future<AdType?> getBestPerformingAdType() async {
+    return await EcpmManager.getBestPerformingAdType();
+  }
+
+  // 📊 eCPM: Obtenir les statistiques des publicités avec eCPM
+  Future<Map<String, dynamic>> getAdStatsWithEcpm() async {
+    final basicStats = getAdStats();
+    final ecpmStats = await getAllEcpmStats();
+
+    return {
+      ...basicStats,
+      'ecpm': ecpmStats,
+    };
   }
 }

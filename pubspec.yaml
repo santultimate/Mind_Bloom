@@ -18,7 +18,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.3.2+9
+version: 1.4.1+12
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -41,22 +41,22 @@ dependencies:
   # Animations
   flutter_animate: ^4.2.0+1
   # Audio
-  audioplayers: ^5.2.1
+  audioplayers: ^6.5.1
   # Storage
   shared_preferences: ^2.2.2
   # Internationalization
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
-  # Firebase (for cloud save and analytics) - Commenté pour l'instant
-  # firebase_core: ^2.24.2
-  # firebase_analytics: ^10.7.4
+  # Firebase (for cloud save and analytics)
+  firebase_core: ^2.24.2
+  firebase_analytics: ^10.7.4
   # cloud_firestore: ^4.13.6
   # firebase_auth: ^4.15.3
   # In-App Purchases
   in_app_purchase: ^3.1.13
   # Ads
-  google_mobile_ads: ^4.0.0
+  google_mobile_ads: ^6.0.0
   # Markdown
   flutter_markdown: ^0.7.4
   # UI Components
@@ -65,7 +65,7 @@ dependencies:
   # Utils
   uuid: ^4.2.1
   url_launcher: ^6.2.1
-  share_plus: ^7.2.1
+  share_plus: ^12.0.1
   crypto: ^3.0.3
   path_provider: ^2.1.2
   # Haptic Feedback - Commenté pour l'instant
@@ -80,10 +80,10 @@ dev_dependencies:
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^3.0.0
+  flutter_lints: ^6.0.0
   
   # App icon generation
-  flutter_launcher_icons: ^0.13.1
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
