@@ -41,7 +41,44 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
       return;
     }
 
-    _bannerAd = adProvider.createBannerAd();
+    // Créer la bannière avec un listener personnalisé pour mettre à jour l'état
+    // Utiliser directement l'ID depuis le provider
+    final bannerAdFromProvider = adProvider.createBannerAd();
+    _bannerAd = BannerAd(
+      adUnitId: bannerAdFromProvider.adUnitId,
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          if (mounted) {
+            setState(() {
+              _isAdLoaded = true;
+              _isAdFailed = false;
+            });
+          }
+        },
+        onAdFailedToLoad: (ad, error) {
+          if (mounted) {
+            setState(() {
+              _isAdFailed = true;
+              _isAdLoaded = false;
+            });
+          }
+          ad.dispose();
+        },
+        onAdOpened: (ad) {},
+        onAdClosed: (ad) {},
+        onAdImpression: (ad) {
+          // L'impression est gérée dans le provider
+        },
+        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
+          // Le revenu est géré dans le provider
+        },
+      ),
+    );
+    
+    // Disposer de la bannière créée par le provider (on en crée une nouvelle)
+    bannerAdFromProvider.dispose();
     _bannerAd?.load();
   }
 

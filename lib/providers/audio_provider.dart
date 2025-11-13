@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AudioProvider extends ChangeNotifier {
   // Audio players
   AudioPlayer? _musicPlayer;
-  final AudioPool? _sfxPool = null; // Pool pour les effets sonores
 
   // 🔧 SOLUTION FINALE: Utiliser AudioCache pour les SFX (plus stable)
   final Map<String, DateTime> _lastSfxPlay = {};

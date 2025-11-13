@@ -133,10 +133,11 @@ class AdProvider extends ChangeNotifier {
         },
         onAdFailedToLoad: (ad, error) {
           if (kDebugMode) {
-            // debugPrint('❌ Banner ad failed to load - Unit ID: $_bannerAdUnitId');
-            // debugPrint('   Error code: ${error.code}');
-            // debugPrint('   Error message: ${error.message}');
-            // debugPrint('   Error domain: ${error.domain}');
+            debugPrint(
+                '❌ Banner ad failed to load - Unit ID: $_bannerAdUnitId');
+            debugPrint('   Error code: ${error.code}');
+            debugPrint('   Error message: ${error.message}');
+            debugPrint('   Error domain: ${error.domain}');
           }
           ad.dispose();
         },

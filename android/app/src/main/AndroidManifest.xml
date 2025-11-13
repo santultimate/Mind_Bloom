@@ -38,7 +38,7 @@
         <!-- AdMob App ID (Production ID for Android) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-7487587531173203~3347511713"/>
+            android:value="ca-app-pub-7487587531173203~1678854300"/>
         
         <!-- Optimize AdMob initialization to prevent ANR -->
         <meta-data

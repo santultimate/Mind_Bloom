@@ -844,20 +844,25 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     }
 
     if (mounted) {
-      // Vérifier si c'est le dernier niveau du jeu (niveau 100)
+      // ✅ UNIFIÉ: Vérifier si c'est le dernier niveau du jeu (niveau 100)
       if (widget.currentLevel.id == 100) {
         _showGameCompletionDialog();
         return;
       }
 
-      // Vérifier si c'est la fin d'un monde (niveaux 10, 20, 30, 40, 50, 60, 70, 80, 90)
-      final currentWorld =
-          worldProvider.getWorldByLevel(widget.currentLevel.id);
-      if (currentWorld != null &&
-          widget.currentLevel.id == currentWorld.endLevel) {
-        // C'est la fin d'un monde, afficher le dialogue de completion du monde
-        _showWorldCompletionDialog(currentWorld);
-        return;
+      // ✅ UNIFIÉ: Vérifier si c'est la fin d'un monde (10, 20, 30, ..., 90)
+      // Avec les IDs globaux, c'est un simple test de divisibilité
+      final isLastLevelOfWorld = (widget.currentLevel.id % 10 == 0);
+
+      if (isLastLevelOfWorld) {
+        // Trouver le monde correspondant via l'ID du niveau
+        final currentWorld =
+            WorldGenerator.getWorldByLevel(widget.currentLevel.id);
+        if (currentWorld != null) {
+          // C'est la fin d'un monde, afficher le dialogue de completion du monde
+          _showWorldCompletionDialog(currentWorld);
+          return;
+        }
       }
 
       // Vérifier si le niveau suivant est déverrouillé (dans le même monde)
@@ -1167,13 +1172,14 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
 
                     const SizedBox(height: 20),
 
-                    // Nom du monde complété avec effet glassmorphism
+                    // Nom du NOUVEAU monde débloqué avec effet glassmorphism
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 12),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: completedWorld.colors
+                          colors: (hasNextWorld ? nextWorld! : completedWorld)
+                              .colors
                               .map((color) => Color(
                                   int.parse(color.replaceFirst('#', '0xff'))))
                               .toList(),
@@ -1183,7 +1189,8 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
                         borderRadius: BorderRadius.circular(16),
                         boxShadow: [
                           BoxShadow(
-                            color: completedWorld.colors
+                            color: (hasNextWorld ? nextWorld! : completedWorld)
+                                .colors
                                 .map((color) => Color(
                                     int.parse(color.replaceFirst('#', '0xff'))))
                                 .first
@@ -1202,15 +1209,20 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
                             size: 20,
                           ),
                           const SizedBox(width: 8),
-                          Text(
-                            _getWorldDisplayName(completedWorld),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+                          Flexible(
+                            child: Text(
+                              _getWorldDisplayName(
+                                  hasNextWorld ? nextWorld! : completedWorld),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
                             ),
-                            textAlign: TextAlign.center,
                           ),
                         ],
                       ),
@@ -1437,32 +1449,29 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
                                     context,
                                     listen: false);
 
-                                if (nextWorld != null) {
-                                  // Mettre à jour le monde sélectionné
-                                  await userProvider
-                                      .setSelectedWorld(nextWorld.id);
+                                // Mettre à jour le monde sélectionné (nextWorld est garanti non-null ici)
+                                await userProvider
+                                    .setSelectedWorld(nextWorld.id);
 
-                                  // Obtenir le premier niveau du nouveau monde
-                                  final firstLevel = levelProvider.getLevel(
-                                      nextWorld.id, nextWorld.startLevel);
+                                // Obtenir le premier niveau du nouveau monde
+                                final firstLevel = levelProvider.getLevel(
+                                    nextWorld.id, nextWorld.startLevel);
 
-                                  if (firstLevel != null) {
-                                    final success =
-                                        await gameProvider.startLevel(
-                                      firstLevel,
-                                      collectionProvider: collectionProvider,
-                                      userProvider: userProvider,
+                                if (firstLevel != null) {
+                                  final success = await gameProvider.startLevel(
+                                    firstLevel,
+                                    collectionProvider: collectionProvider,
+                                    userProvider: userProvider,
+                                  );
+
+                                  if (success) {
+                                    Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const GameScreen(),
+                                      ),
                                     );
-
-                                    if (success) {
-                                      Navigator.of(context).pushReplacement(
-                                        MaterialPageRoute(
-                                          builder: (context) =>
-                                              const GameScreen(),
-                                        ),
-                                      );
-                                      return;
-                                    }
+                                    return;
                                   }
                                 }
 
@@ -1641,16 +1650,76 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
 
                   const SizedBox(height: 20),
 
-                  // Message de félicitations
+                  // Message de félicitations enrichi
                   Text(
-                    'Congratulations! You have successfully completed all 100 levels of Mind Bloom and mastered every challenge with excellence!',
+                    '🎉 Félicitations Extraordinaires ! 🎉',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Vous avez complété les 100 niveaux de Mind Bloom et conquis tous les 10 mondes avec brio !',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context)
                               .colorScheme
                               .onSurface
-                              .withOpacity(0.8),
+                              .withOpacity(0.85),
                         ),
                     textAlign: TextAlign.center,
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Statistiques du joueur
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.purple.withOpacity(0.1),
+                          Colors.blue.withOpacity(0.1),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.purple.withOpacity(0.3),
+                        width: 2,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '📊 Vos Exploits',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.purple,
+                                  ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _buildStatItem('🎯', '${userProvider.totalScore}',
+                                'Score Total', context),
+                            _buildStatItem('⭐', '${userProvider.perfectLevels}',
+                                'Parfaits', context),
+                            _buildStatItem(
+                                '🔥',
+                                '${userProvider.currentStreak}',
+                                'Série',
+                                context),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 20),
@@ -1754,6 +1823,33 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     );
   }
 
+  // Widget helper pour afficher une statistique
+  Widget _buildStatItem(
+      String emoji, String value, String label, BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          emoji,
+          style: const TextStyle(fontSize: 24),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+        ),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+              ),
+        ),
+      ],
+    );
+  }
+
   // Partager l'accomplissement du jeu
   void _shareGameCompletion() async {
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
@@ -1762,17 +1858,29 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     audioProvider.playSfx('audio/sfx/button_click.wav');
 
     try {
-      // Créer le message de partage
+      // Créer le message de partage enrichi avec les statistiques du joueur
       final shareMessage = '''🏆 MIND BLOOM HALL OF FAME 🏆
 
-${userProvider.username}
-Master of Mind Bloom
+👤 ${userProvider.username} - Master of Mind Bloom
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-I have completed all 100 levels of Mind Bloom! 🌟
+✨ J'ai complété les 100 niveaux de Mind Bloom !
 
-Come and take up the challenge and discover this amazing puzzle game! 
+📊 Mes Statistiques Finales :
+   🎯 Score Total : ${userProvider.totalScore.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (m) => '${m[1]} ')}
+   🔥 Série Actuelle : ${userProvider.currentStreak} jours
+   ⭐ Niveaux Parfaits : ${userProvider.perfectLevels}/100
+   💎 Gemmes : ${userProvider.gems}
+   🪙 Pièces : ${userProvider.coins}
+   📈 Niveau Joueur : ${userProvider.level}
 
-#MindBloom #PuzzleGame #Achievement #Gaming''';
+🌍 Tous les 10 mondes conquis !
+🏅 Tous les défis relevés avec brio !
+
+Prêt(e) à relever le défi ? 
+Télécharge Mind Bloom et prouve que tu peux faire mieux ! 💪
+
+#MindBloom #PuzzleGame #Achievement #Gaming #100LevelsCompleted #MasterGamer''';
 
       // Copier le message dans le presse-papier
       await Clipboard.setData(ClipboardData(text: shareMessage));

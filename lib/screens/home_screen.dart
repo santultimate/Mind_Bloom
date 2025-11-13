@@ -226,12 +226,12 @@ class _HomeScreenState extends State<HomeScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: _getTextColor().withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   _getWorldIcon(),
-                  color: Colors.white,
+                  color: _getTextColor(),
                   size: 28,
                 ),
               ),
@@ -242,8 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       _getWorldName(l10n),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: _getTextColor(),
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
                       ),
@@ -252,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       _getWorldDescription(l10n),
                       style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
+                        color: _getTextColor().withOpacity(0.85),
                         fontSize: 14,
                       ),
                       maxLines: 2,
@@ -266,9 +266,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 onPressed: () {
                   _showWorldSelector(context);
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.swap_horiz,
-                  color: Colors.white,
+                  color: _getTextColor(),
                   size: 24,
                 ),
                 tooltip: 'Changer de monde',
@@ -296,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(
                           'Progression',
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.9),
+                            color: _getTextColor().withOpacity(0.85),
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
                           ),
@@ -306,9 +306,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           value: _currentWorldLevels.isNotEmpty
                               ? completedInWorld / _currentWorldLevels.length
                               : 0,
-                          backgroundColor: Colors.white.withOpacity(0.3),
+                          backgroundColor: _getTextColor().withOpacity(0.25),
                           valueColor:
-                              const AlwaysStoppedAnimation<Color>(Colors.white),
+                              AlwaysStoppedAnimation<Color>(_getTextColor()),
                         ),
                       ],
                     ),
@@ -316,8 +316,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 16),
                   Text(
                     '$completedInWorld/${_currentWorldLevels.length}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: _getTextColor(),
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
@@ -420,6 +420,21 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  /// 🔧 CORRECTIF: Détermine la couleur du texte selon la luminosité du fond
+  Color _getTextColor() {
+    final colors = _getWorldColors(context);
+    if (colors.isEmpty) return Colors.white;
+
+    // Calculer la luminosité de la première couleur
+    final color = colors.first;
+    final luminance =
+        (0.299 * color.red + 0.587 * color.green + 0.114 * color.blue) / 255;
+
+    // Si le fond est clair (luminance > 0.5), utiliser du texte noir
+    // Sinon, utiliser du texte blanc
+    return luminance > 0.5 ? Colors.black87 : Colors.white;
   }
 
   /// Récupère les couleurs du monde en cours

@@ -3,6 +3,7 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 // Charger les propriétés du keystore
@@ -13,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.example.mind_bloom"
+    namespace = "com.yacoubasantara.mindbloom"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "27.0.12077973"
 
@@ -39,15 +40,22 @@ android {
         // Application ID unique pour Mind Bloom par YACOUBA SANTARA
         applicationId = "com.yacoubasantara.mindbloom"
         // Configuration pour l'application Mind Bloom
-        minSdk = flutter.minSdkVersion
+        minSdk = 23 // Requis par google_mobile_ads
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
 
     buildTypes {
+        debug {
+            minifyEnabled = false
+            shrinkResources = false
+        }
         release {
             signingConfig = signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

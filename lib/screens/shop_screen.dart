@@ -51,12 +51,12 @@ class _ShopScreenState extends State<ShopScreen> {
         category: ShopCategory.lives,
       ),
 
-      // Monnaie (prix augmentés pour équilibrer)
+      // Monnaie (ratio unifié 1 gem = 30 coins)
       ShopItem(
         id: 'coins_200',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 15, // 5 → 15 (x3)
+        price: 7, // Ratio 1:30
         currency: Currency.gems,
         icon: Icons.monetization_on,
         color: AppColors.coins,
@@ -66,7 +66,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'coins_500',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 35, // 10 → 35 (x3.5)
+        price: 17, // Ratio 1:30
         currency: Currency.gems,
         icon: Icons.monetization_on,
         color: AppColors.coins,
@@ -77,7 +77,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'coins_1000',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 65, // 18 → 65 (x3.6)
+        price: 33, // Ratio 1:30
         currency: Currency.gems,
         icon: Icons.monetization_on,
         color: AppColors.coins,
@@ -87,7 +87,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'gems_25',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 1200, // 300 → 1200 (x4)
+        price: 750, // Ratio 1:30
         currency: Currency.coins,
         icon: Icons.diamond,
         color: AppColors.gold,
@@ -142,8 +142,8 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'experience_boost',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 150, // 30 → 150 (x5)
-        currency: Currency.coins,
+        price: 5, // En gems maintenant
+        currency: Currency.gems,
         icon: Icons.star,
         color: AppColors.warning,
         category: ShopCategory.progression,
@@ -152,7 +152,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'level_skip',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 200, // 50 → 200 (x4)
+        price: 100, // Réduit de 50%
         currency: Currency.gems,
         icon: Icons.skip_next,
         color: AppColors.primary,
@@ -162,7 +162,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'unlock_all_levels',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 800, // 200 → 800 (x4)
+        price: 400, // Réduit de 50%
         currency: Currency.gems,
         icon: Icons.lock_open,
         color: AppColors.gold,
@@ -174,7 +174,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'theme_pack_nature',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 300, // 75 → 300 (x4)
+        price: 150, // Réduit de 50%
         currency: Currency.gems,
         icon: Icons.palette,
         color: AppColors.success,
@@ -184,7 +184,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'theme_pack_ocean',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 300, // 75 → 300 (x4)
+        price: 150, // Réduit de 50%
         currency: Currency.gems,
         icon: Icons.waves,
         color: AppColors.primary,
@@ -194,7 +194,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'avatar_frame_gold',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 400, // 100 → 400 (x4)
+        price: 200, // Réduit de 50%
         currency: Currency.gems,
         icon: Icons.crop_square,
         color: AppColors.gold,

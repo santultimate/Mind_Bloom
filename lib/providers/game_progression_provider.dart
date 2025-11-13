@@ -35,74 +35,20 @@ class GameProgressionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// LOGIQUE CORRIGÉE DE DÉVERROUILLAGE DES NIVEAUX
+  /// ✅ Logique unifiée de déverrouillage des niveaux (IDs globaux 1-100)
   bool isLevelUnlocked(int levelId) {
-    // Niveau 1 toujours déverrouillé
     if (levelId == 1) return true;
-
-    // Trouver le monde contenant ce niveau
-    final allWorlds = WorldGenerator.getAllWorlds();
-    final world = allWorlds.where((w) => w.containsLevel(levelId)).firstOrNull;
-
-    if (world == null) return false;
-
-    // Règle 1: Premier niveau d'un monde déverrouillé
-    if (world.startLevel == levelId) {
-      if (world.id == 1) {
-        return true; // Premier monde toujours déverrouillé
-      } else {
-        // Vérifier si le dernier niveau du monde précédent est complété
-        final previousWorld = WorldGenerator.getWorldById(world.id - 1);
-        if (previousWorld != null) {
-          final lastLevelOfPreviousWorld = previousWorld.endLevel;
-          final isUnlocked = completedLevels.contains(lastLevelOfPreviousWorld);
-
-          if (kDebugMode) {
-            debugPrint('=== LEVEL UNLOCK DEBUG ===');
-            debugPrint('Level $levelId (first of world ${world.id})');
-            debugPrint('Previous world last level: $lastLevelOfPreviousWorld');
-            debugPrint(
-                'Is completed: ${completedLevels.contains(lastLevelOfPreviousWorld)}');
-            debugPrint('Result: $isUnlocked');
-            debugPrint('=========================');
-          }
-
-          return isUnlocked;
-        }
-      }
-    }
-
-    // Règle 2: Niveau suivant dans le même monde (progression séquentielle)
-    final previousLevelCompleted = completedLevels.contains(levelId - 1);
-
-    if (kDebugMode) {
-      debugPrint('=== LEVEL UNLOCK DEBUG ===');
-      debugPrint('Level $levelId (sequential in world ${world.id})');
-      debugPrint('Previous level $levelId completed: $previousLevelCompleted');
-      debugPrint('Result: $previousLevelCompleted');
-      debugPrint('=========================');
-    }
-
-    return previousLevelCompleted;
+    return completedLevels.contains(levelId - 1);
   }
 
-  /// LOGIQUE UNIFIÉE DE DÉVERROUILLAGE DES MONDES
+  /// Logique unifiée de déverrouillage des mondes
   List<World> getUnlockedWorlds() {
     if (_cacheValid && _cachedUnlockedWorlds != null) {
       return _cachedUnlockedWorlds!;
     }
 
-    // Utiliser la logique cohérente de WorldGenerator
     final unlockedWorlds =
         WorldGenerator.getUnlockedWorlds(completedLevels.toList());
-
-    if (kDebugMode) {
-      debugPrint('=== GAME PROGRESSION WORLD UNLOCK ===');
-      debugPrint('Completed levels: ${completedLevels}');
-      debugPrint(
-          'Unlocked worlds: ${unlockedWorlds.map((w) => w.id).toList()}');
-      debugPrint('=====================================');
-    }
 
     _cachedUnlockedWorlds = unlockedWorlds;
     _cacheValid = true;
@@ -113,21 +59,12 @@ class GameProgressionProvider extends ChangeNotifier {
   Future<void> completeLevel(int levelId, int stars, int score) async {
     if (_userProvider != null) {
       await _userProvider!.completeLevel(levelId, stars, score);
-
-      if (kDebugMode) {
-        debugPrint('=== LEVEL COMPLETION DELEGATED ===');
-        debugPrint('Level $levelId completed with $stars stars');
-        debugPrint('Updated completed levels: ${completedLevels}');
-        debugPrint('World progress: $worldProgress');
-        debugPrint('=================================');
-      }
     }
 
-    // Invalider le cache et notifier immédiatement
     _invalidateCache();
     notifyListeners();
 
-    // Attendre un court délai et re-notifier pour s'assurer que l'UI se met à jour
+    // Court délai pour s'assurer que l'UI se met à jour
     await Future.delayed(const Duration(milliseconds: 100));
     notifyListeners();
   }
@@ -142,22 +79,5 @@ class GameProgressionProvider extends ChangeNotifier {
   void syncWithUserProvider() {
     _invalidateCache();
     notifyListeners();
-  }
-
-  /// Méthode de debug pour vérifier l'état de la progression
-  void debugProgressionState() {
-    if (kDebugMode) {
-      debugPrint('=== GAME PROGRESSION DEBUG ===');
-      debugPrint('Completed levels: ${completedLevels}');
-      debugPrint('Level stars: $levelStars');
-      debugPrint('World progress: $worldProgress');
-
-      // Tester quelques niveaux
-      for (int levelId = 10; levelId <= 15; levelId++) {
-        final isUnlocked = isLevelUnlocked(levelId);
-        debugPrint('Level $levelId: ${isUnlocked ? "UNLOCKED" : "LOCKED"}');
-      }
-      debugPrint('==============================');
-    }
   }
 }

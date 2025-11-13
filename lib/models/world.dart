@@ -144,7 +144,7 @@ class WorldGenerator {
       theme: 'swamp',
       colors: ['#20B2AA', '#48CAE4', '#90E0EF'], // Bleus-verts
       iconName: 'water_drop',
-      startLevel: 51,
+      startLevel: 51, // ✅ IDs globaux uniformes
       endLevel: 60,
       tileTypes: ['dew', 'leaf', 'crystal'],
       isUnlocked: false,
@@ -156,7 +156,7 @@ class WorldGenerator {
       theme: 'volcano',
       colors: ['#DC143C', '#FF4500', '#FF6347'], // Rouges et oranges
       iconName: 'local_fire_department',
-      startLevel: 61,
+      startLevel: 61, // ✅ IDs globaux uniformes
       endLevel: 70,
       tileTypes: ['sun', 'gem', 'flower'],
       isUnlocked: false,
@@ -168,7 +168,7 @@ class WorldGenerator {
       theme: 'glacier',
       colors: ['#B0E0E6', '#E0FFFF', '#F0F8FF'], // Blancs et bleus glacés
       iconName: 'ac_unit',
-      startLevel: 71,
+      startLevel: 71, // ✅ IDs globaux uniformes
       endLevel: 80,
       tileTypes: ['crystal', 'moon', 'dew'],
       isUnlocked: false,
@@ -185,7 +185,7 @@ class WorldGenerator {
         '#FFD700'
       ], // Toutes les couleurs
       iconName: 'palette',
-      startLevel: 81,
+      startLevel: 81, // ✅ IDs globaux uniformes
       endLevel: 90,
       tileTypes: ['flower', 'sun', 'moon', 'gem'],
       isUnlocked: false,
@@ -197,7 +197,7 @@ class WorldGenerator {
       theme: 'celestial',
       colors: ['#FFD700', '#C0C0C0', '#87CEEB'], // Or, argent, ciel
       iconName: 'star',
-      startLevel: 91,
+      startLevel: 91, // ✅ IDs globaux uniformes
       endLevel: 100,
       tileTypes: ['gem', 'sun', 'moon', 'crystal'],
       isUnlocked: false,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 /// Gestionnaire d'erreurs centralisé pour Mind Bloom
 class ErrorHandler {
@@ -16,8 +17,17 @@ class ErrorHandler {
       }
       debugPrint('=================');
     } else {
-      // En production, envoyer à un service de crash reporting
-      // FirebaseCrashlytics.instance.recordError(error, stackTrace);
+      // En production, envoyer à Firebase Crashlytics
+      try {
+        FirebaseCrashlytics.instance.recordError(
+          error,
+          stackTrace,
+          reason: context ?? 'Unknown error',
+          fatal: false,
+        );
+      } catch (e) {
+        // Ignore si Crashlytics n'est pas initialisé
+      }
     }
 
     // Afficher à l'utilisateur si demandé

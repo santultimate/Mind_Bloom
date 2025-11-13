@@ -3,8 +3,9 @@ import 'package:flutter/foundation.dart';
 
 /// Configuration centralisée des IDs AdMob
 ///
-/// ⚠️ IMPORTANT : Ces sont des IDs de TEST fournis par Google
-/// Pour la production, remplacez par vos vrais IDs AdMob
+/// ✅ IDs de PRODUCTION pour Mind Bloom
+/// Les IDs Android sont configurés pour la production.
+/// Les IDs iOS utilisent des IDs de test (à remplacer lors de la configuration iOS).
 class AdMobConfig {
   // Activez cette valeur pour utiliser automatiquement les blocs d'annonces en enchère.
   static const bool useBiddingAdsByDefault = false;
@@ -85,41 +86,4 @@ class AdMobConfig {
       'ca-app-pub-7487587531173203/5002137161';
   static const String _androidRewardedBiddingAdUnitId =
       'ca-app-pub-7487587531173203/2480641958';
-}
-
-/// IDs de production (à utiliser en production)
-///
-/// ⚠️ REMPLACEZ CES IDs PAR VOS VRAIS IDs ADMOB EN PRODUCTION
-class AdMobProductionConfig {
-  // IDs d'application AdMob (Production)
-  static String get appId {
-    if (kIsWeb) return 'ca-app-pub-XXXXXXXXXXXXXXX~XXXXXXXXXX'; // Web ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-XXXXXXXXXXXXXXX~XXXXXXXXXX' // Votre ID Android
-        : 'ca-app-pub-XXXXXXXXXXXXXXX~XXXXXXXXXX'; // Votre ID iOS
-  }
-
-  // IDs des bannières publicitaires (Production)
-  static String get bannerAdUnitId {
-    if (kIsWeb) return 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Web ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX' // Votre ID Android
-        : 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Votre ID iOS
-  }
-
-  // IDs des publicités interstitielles (Production)
-  static String get interstitialAdUnitId {
-    if (kIsWeb) return 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Web ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX' // Votre ID Android
-        : 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Votre ID iOS
-  }
-
-  // IDs des publicités récompensées (Production)
-  static String get rewardedAdUnitId {
-    if (kIsWeb) return 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Web ID
-    return Platform.isAndroid
-        ? 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX' // Votre ID Android
-        : 'ca-app-pub-XXXXXXXXXXXXXXX/XXXXXXXXXX'; // Votre ID iOS
-  }
 }

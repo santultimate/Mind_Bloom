@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mind_bloom/models/world.dart';
 import 'package:mind_bloom/providers/world_provider.dart';
 import 'package:mind_bloom/providers/game_progression_provider.dart';
 import 'package:mind_bloom/providers/collection_provider.dart';
@@ -382,25 +383,24 @@ class UserProvider extends ChangeNotifier {
     return _worldProgress[worldId] ?? 0;
   }
 
-  // Mettre à jour la progression d'un monde
+  /// ✅ UNIFIÉ: Mettre à jour la progression d'un monde (IDs GLOBAUX)
   Future<void> updateWorldProgress(int worldId, int levelId) async {
+    // ✅ Avec les IDs globaux, stocker simplement le dernier niveau complété
     final currentProgress = _worldProgress[worldId] ?? 0;
+
     if (kDebugMode) {
       debugPrint(
-          '🌍 [UserProvider] updateWorldProgress: World $worldId, currentProgress: $currentProgress, new levelId: $levelId');
+          '🌍 [UserProvider] updateWorldProgress (UNIFIÉ): World $worldId, level $levelId (global ID)');
     }
+
     if (levelId > currentProgress) {
       _worldProgress[worldId] = levelId;
       _saveUserData();
       notifyListeners();
+
       if (kDebugMode) {
         debugPrint(
-            '🌍 [UserProvider] World $worldId progress updated to level $levelId. Current _worldProgress: $_worldProgress');
-      }
-    } else {
-      if (kDebugMode) {
-        debugPrint(
-            '🌍 [UserProvider] World $worldId progress not updated (level $levelId <= currentProgress $currentProgress).');
+            '🌍 [UserProvider] World $worldId progress: $levelId (global ID). _worldProgress: $_worldProgress');
       }
     }
   }
@@ -421,32 +421,41 @@ class UserProvider extends ChangeNotifier {
     return lastCompleted + 1;
   }
 
-  // Obtenir le pourcentage de progression d'un monde
+  /// ✅ UNIFIÉ: Obtenir le pourcentage de progression d'un monde (IDs GLOBAUX)
   double getWorldProgressPercentage(int worldId) {
     if (_worldProvider == null) return 0.0;
 
     final world = _worldProvider!.getWorldById(worldId);
     if (world == null) return 0.0;
 
-    final totalLevels = world.endLevel - world.startLevel + 1;
-    final completedLevels = _worldProgress[worldId] ?? 0;
-    final actualCompleted = completedLevels - world.startLevel + 1;
+    // ✅ Compter les niveaux complétés dans ce monde en parcourant completedLevels
+    int completedInWorld = 0;
+    for (int levelId in _completedLevels) {
+      if (world.containsLevel(levelId)) {
+        completedInWorld++;
+      }
+    }
 
-    return (actualCompleted / totalLevels).clamp(0.0, 1.0);
+    final totalLevels = world.levelCount; // 10 niveaux par monde
+    return (completedInWorld / totalLevels).clamp(0.0, 1.0);
   }
 
-  // Obtenir le nombre de niveaux complétés dans un monde
+  /// ✅ UNIFIÉ: Obtenir le nombre de niveaux complétés dans un monde (IDs GLOBAUX)
   int getCompletedLevelsInWorld(int worldId) {
     if (_worldProvider == null) return 0;
 
     final world = _worldProvider!.getWorldById(worldId);
     if (world == null) return 0;
 
-    final lastCompleted = _worldProgress[worldId] ?? 0;
-    if (lastCompleted < world.startLevel) return 0;
+    // ✅ Compter directement depuis completedLevels avec IDs globaux
+    int completedInWorld = 0;
+    for (int levelId in _completedLevels) {
+      if (world.containsLevel(levelId)) {
+        completedInWorld++;
+      }
+    }
 
-    return (lastCompleted - world.startLevel + 1)
-        .clamp(0, world.endLevel - world.startLevel + 1);
+    return completedInWorld;
   }
 
   // Ajouter des vies (avec limitation à 5 vies maximum)
@@ -705,37 +714,37 @@ class UserProvider extends ChangeNotifier {
 
     _coins += totalReward;
 
-    // Récompenses spéciales améliorées
+    // Récompenses spéciales améliorées (+40% gems)
     if (stars == 3) {
-      _gems += 2; // Augmenté de 1 à 2 gemmes pour 3 étoiles
+      _gems += 3; // 2 → 3 gemmes pour 3 étoiles (+50%)
       // Pas de bonus de vies pour éviter la confusion
     }
 
     if (stars >= 2) {
-      _gems += 1; // Gemme pour 2+ étoiles
+      _gems += 2; // 1 → 2 gemmes pour 2+ étoiles (+100%)
     }
 
-    // Bonus de série généreux
+    // Bonus de série généreux (+40%)
     if (_currentStreak >= 3) {
-      _gems += 1;
+      _gems += 2; // 1 → 2 (+100%)
     }
     if (_currentStreak >= 5) {
-      _gems += 2;
+      _gems += 3; // 2 → 3 (+50%)
       // Pas de bonus de vies pour éviter la confusion
     }
     if (_currentStreak >= 10) {
-      _gems += 5;
+      _gems += 7; // 5 → 7 (+40%)
       // Pas de bonus de vies pour éviter la confusion
     }
 
-    // Bonus de milestone de niveau
+    // Bonus de milestone de niveau (+bonus gems)
     if (levelId % 5 == 0) {
-      _gems += levelId ~/ 5; // Plus de gemmes pour les niveaux multiples de 5
+      _gems += (levelId ~/ 5) + 1; // +1 gem bonus supplémentaire
       _coins += levelId * 10; // Bonus de pièces pour les milestones
     }
 
     if (levelId % 10 == 0) {
-      _gems += 5; // Gros bonus pour les niveaux multiples de 10
+      _gems += 7; // 5 → 7 gros bonus pour les niveaux multiples de 10 (+40%)
       // Pas de bonus de vies pour éviter la confusion
     }
 
@@ -743,13 +752,15 @@ class UserProvider extends ChangeNotifier {
     int experienceGain = (levelId * 2) + (stars * 10) + (score / 1000).floor();
     await addExperience(experienceGain);
 
-    // Mettre à jour la progression du monde
+    // ✅ UNIFIÉ: Mettre à jour la progression du monde (IDs GLOBAUX)
     if (_worldProvider != null) {
-      final world = _worldProvider!.getWorldByLevel(levelId);
+      // ✅ Avec les IDs globaux, trouver automatiquement le monde contenant ce niveau
+      final world = WorldGenerator.getWorldByLevel(levelId);
+
       if (world != null) {
         if (kDebugMode) {
           debugPrint(
-              '🌍 [UserProvider] completeLevel: Updating world progress for world ${world.id}, level $levelId');
+              '🌍 [UserProvider] completeLevel (UNIFIÉ): World ${world.id}, level $levelId (global ID)');
         }
         await updateWorldProgress(world.id, levelId);
       } else {
@@ -757,11 +768,6 @@ class UserProvider extends ChangeNotifier {
           debugPrint(
               '🌍 [UserProvider] completeLevel: World not found for level $levelId');
         }
-      }
-    } else {
-      if (kDebugMode) {
-        debugPrint(
-            '🌍 [UserProvider] completeLevel: WorldProvider is null, cannot update world progress.');
       }
     }
 
@@ -884,28 +890,28 @@ class UserProvider extends ChangeNotifier {
   // }
 
   // Méthodes de gestion des paramètres de jeu
-  
+
   /// Active ou désactive les animations
   void setAnimationsEnabled(bool enabled) {
     _animationsEnabled = enabled;
     _saveUserData();
     notifyListeners();
   }
-  
+
   /// Active ou désactive les vibrations
   void setVibrationsEnabled(bool enabled) {
     _vibrationsEnabled = enabled;
     _saveUserData();
     notifyListeners();
   }
-  
+
   /// Active ou désactive les indices automatiques
   void setAutoHintsEnabled(bool enabled) {
     _autoHintsEnabled = enabled;
     _saveUserData();
     notifyListeners();
   }
-  
+
   /// Marque le tutoriel comme terminé
   void setTutorialCompleted(bool completed) {
     _tutorialCompleted = completed;

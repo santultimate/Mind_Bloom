@@ -266,22 +266,20 @@ class _DailyRewardsScreenState extends State<DailyRewardsScreen> {
     try {
       final reward = await rewardsProvider.claimDailyReward();
 
-      if (reward != null) {
-        // Ajouter les récompenses à l'utilisateur
-        await userProvider.addCoins(reward['coins'] ?? 0);
-        await userProvider.addGems(reward['gems'] ?? 0);
+      // Ajouter les récompenses à l'utilisateur
+      await userProvider.addCoins(reward['coins'] ?? 0);
+      await userProvider.addGems(reward['gems'] ?? 0);
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Récompense réclamée ! +${reward['coins']} pièces, +${reward['gems']} gemmes',
-              ),
-              backgroundColor: AppColors.success,
-              duration: const Duration(seconds: 3),
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Récompense réclamée ! +${reward['coins']} pièces, +${reward['gems']} gemmes',
             ),
-          );
-        }
+            backgroundColor: AppColors.success,
+            duration: const Duration(seconds: 3),
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {

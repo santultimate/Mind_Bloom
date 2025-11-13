@@ -1,6 +1,4 @@
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
-import '../providers/user_provider.dart';
 
 class VibrationService {
   static VibrationService? _instance;

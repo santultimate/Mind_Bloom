@@ -18,6 +18,10 @@ class GameProvider extends ChangeNotifier {
   int _movesLeft = 0;
   int get movesLeft => _movesLeft;
 
+  // 🔧 CORRECTIF: Compteur de coups joués pour affichage correct
+  int _movesPlayed = 0;
+  int get movesPlayed => _movesPlayed;
+
   // Système de temps pour la durée du niveau (en secondes)
   // Ce minuteur compte le temps restant pour terminer le niveau
   int _timeLeft = 0;
@@ -110,8 +114,17 @@ class GameProvider extends ChangeNotifier {
 
     _score = 0;
     _movesLeft = level.maxMoves;
+    _movesPlayed = 0; // 🔧 CORRECTIF: Réinitialiser le compteur de coups
+    _gameEndCallbackFired =
+        false; // 🔧 CORRECTIF: Réinitialiser le flag de fin de jeu
     _selectedTile = null;
     _nextTileId = 0;
+
+    // 🐛 DEBUG: Tracer l'initialisation de _movesLeft
+    if (kDebugMode) {
+      debugPrint(
+          '🎬 Level ${level.id} started! _movesLeft initialized to: $_movesLeft, _movesPlayed: $_movesPlayed (maxMoves: ${level.maxMoves})');
+    }
 
     // Debug pour tous les niveaux (commenté pour production)
     // if (kDebugMode) {
@@ -598,6 +611,14 @@ class GameProvider extends ChangeNotifier {
 
     if (_hasMatches()) {
       _movesLeft--;
+      _movesPlayed++; // 🔧 CORRECTIF: Incrémenter le compteur de coups
+
+      // 🐛 DEBUG: Tracer la décrémentation de _movesLeft
+      if (kDebugMode) {
+        debugPrint(
+            '🎮 Move played! _movesPlayed: $_movesPlayed, _movesLeft: $_movesLeft');
+      }
+
       _processMatches(context: context);
     } else {
       // Swap invalide → revert avec animation
@@ -758,7 +779,8 @@ class GameProvider extends ChangeNotifier {
 
       // Vibration pour les matches
       if (context != null && matches.isNotEmpty) {
-        final totalMatchSize = matches.fold<int>(0, (sum, match) => sum + match.length);
+        final totalMatchSize =
+            matches.fold<int>(0, (sum, match) => sum + match.length);
         VibrationHelper.tileMatch(context, matchSize: totalMatchSize);
       }
 
@@ -862,11 +884,33 @@ class GameProvider extends ChangeNotifier {
     // Protection contre les états invalides
     if (_currentLevel == null || _gameEndCallback == null) return;
 
+    // 🔧 CORRECTIF: Protection contre les appels multiples
+    if (_gameEndCallbackFired) {
+      if (kDebugMode) {
+        debugPrint('⚠️ _checkGameEnd appelé plusieurs fois - ignoré');
+      }
+      return;
+    }
+
     if (isGameOver()) {
       final won = isLevelCompleted();
       final stars = _calculateStars();
-      final movesUsed = (_currentLevel!.maxMoves - _movesLeft)
-          .clamp(0, _currentLevel!.maxMoves);
+      // 🔧 CORRECTIF: Utiliser _movesPlayed au lieu de (maxMoves - _movesLeft)
+      final movesUsed = _movesPlayed.clamp(0, _currentLevel!.maxMoves);
+
+      // 🐛 DEBUG: Tracer le calcul de movesUsed
+      if (kDebugMode) {
+        debugPrint('=== GAME END DEBUG ===');
+        debugPrint('maxMoves: ${_currentLevel!.maxMoves}');
+        debugPrint('_movesPlayed: $_movesPlayed');
+        debugPrint('_movesLeft: $_movesLeft');
+        debugPrint('movesUsed: $movesUsed');
+        debugPrint('won: $won, stars: $stars, score: $_score');
+        debugPrint('=====================');
+      }
+
+      // Marquer le callback comme déclenché AVANT de l'appeler
+      _gameEndCallbackFired = true;
       _gameEndCallback!(won, stars, _score, movesUsed);
     }
   }
@@ -875,7 +919,8 @@ class GameProvider extends ChangeNotifier {
   int _calculateStars() {
     if (_currentLevel == null) return 0;
 
-    final movesUsed = _currentLevel!.maxMoves - _movesLeft;
+    // 🔧 CORRECTIF: Utiliser _movesPlayed au lieu de (maxMoves - _movesLeft)
+    final movesUsed = _movesPlayed;
     return _currentLevel!.calculateStars(_score, movesUsed, _currentObjectives);
   }
 
@@ -1138,10 +1183,14 @@ class GameProvider extends ChangeNotifier {
   /// Callback pour la fin de jeu
   Function(bool won, int stars, int score, int movesUsed)? _gameEndCallback;
 
+  // 🔧 CORRECTIF: Flag pour éviter les appels multiples de _checkGameEnd
+  bool _gameEndCallbackFired = false;
+
   /// Définit le callback de fin de jeu
   void setGameEndCallback(
       Function(bool won, int stars, int score, int movesUsed) callback) {
     _gameEndCallback = callback;
+    _gameEndCallbackFired = false; // Réinitialiser le flag
   }
 
   /// Mélange la grille
@@ -1285,8 +1334,17 @@ class GameProvider extends ChangeNotifier {
 
     _score = 0;
     _movesLeft = level.maxMoves;
+    _movesPlayed = 0; // 🔧 CORRECTIF: Réinitialiser le compteur de coups
+    _gameEndCallbackFired =
+        false; // 🔧 CORRECTIF: Réinitialiser le flag de fin de jeu
     _selectedTile = null;
     _nextTileId = 0;
+
+    // 🐛 DEBUG: Tracer la réinitialisation de _movesLeft (restart/replay)
+    if (kDebugMode) {
+      debugPrint(
+          '🔄 Level restarted! _movesLeft reset to: $_movesLeft, _movesPlayed: $_movesPlayed (maxMoves: ${level.maxMoves})');
+    }
 
     // 🚀 TIMER SUPPRIMÉ - Le jeu n'a plus de limite de temps
     _timeLeft = 0; // Pas de timer de jeu
