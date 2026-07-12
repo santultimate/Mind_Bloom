@@ -2166,4 +2166,86 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get plant_orchidee_lunaire_description =>
       'An orchid that blooms under the moon';
+
+  @override
+  String get dailyQuests => 'Daily Quests';
+
+  @override
+  String get todaysReward => 'Today\'s reward';
+
+  @override
+  String get comeBackTomorrow => 'Come back tomorrow for a new reward';
+
+  @override
+  String get questClaimed => 'Claimed';
+
+  @override
+  String get maxPlantLevel => 'Max level';
+
+  @override
+  String get perfectStreak => 'Perfect streak!';
+
+  @override
+  String get keepDailyStreakTip =>
+      'Log in every day to keep your streak and earn even better rewards!';
+
+  @override
+  String get questPlayLevels => 'Dedicated Player';
+
+  @override
+  String get questPlayLevelsDesc => 'Play 10 levels';
+
+  @override
+  String get questCollectCoins => 'Collector';
+
+  @override
+  String get questCollectCoinsDesc => 'Collect 500 coins';
+
+  @override
+  String get questUseBoosters => 'Strategist';
+
+  @override
+  String get questUseBoostersDesc => 'Use 5 boosters';
+
+  @override
+  String get questCompleteWorld => 'Explorer';
+
+  @override
+  String get questCompleteWorldDesc => 'Complete a world';
+
+  @override
+  String questClaimSuccess(int coins, int gems) {
+    return 'Quest claimed! +$coins coins, +$gems gems';
+  }
+
+  @override
+  String dailyClaimSuccess(int coins, int gems) {
+    return 'Reward claimed! +$coins coins, +$gems gems';
+  }
+
+  @override
+  String dayCount(int count) {
+    return '$count day';
+  }
+
+  @override
+  String dayCountPlural(int count) {
+    return '$count days';
+  }
+
+  @override
+  String get restorePurchases => 'Restore purchases';
+
+  @override
+  String get restorePurchasesSubtitle =>
+      'Restore remove-ads and previous store purchases';
+
+  @override
+  String get purchasesRestored => 'Purchases restored';
+
+  @override
+  String get purchasesRestoreFailed => 'Could not restore purchases';
+
+  @override
+  String get purchasesUnavailable => 'Store unavailable on this device';
 }

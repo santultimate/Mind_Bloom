@@ -38,20 +38,26 @@ class SpecialCombination {
   PowerUpType? get powerUpType {
     switch (type) {
       case SpecialCombinationType.fiveInLine:
-        return PowerUpType.lineBomb;
+        return PowerUpType.colorBomb;
       case SpecialCombinationType.cross:
         return PowerUpType.crossBomb;
-      default:
-        return null;
+      case SpecialCombinationType.horizontal:
+        return tiles.length >= 4 ? PowerUpType.lineHorizontal : null;
+      case SpecialCombinationType.vertical:
+        return tiles.length >= 4 ? PowerUpType.lineVertical : null;
+      case SpecialCombinationType.lShape:
+      case SpecialCombinationType.tShape:
+      case SpecialCombinationType.plusShape:
+        return PowerUpType.crossBomb;
     }
   }
 }
 
 enum PowerUpType {
-  lineBomb, // Bombe en ligne
-  crossBomb, // Bombe en croix
-  colorBomb, // Bombe de couleur
-  lightning, // Éclair
+  lineHorizontal, // Efface toute la ligne
+  lineVertical, // Efface toute la colonne
+  crossBomb, // Efface ligne + colonne
+  colorBomb, // Efface toutes les tuiles d'une couleur
 }
 
 class PowerUp {
@@ -68,28 +74,28 @@ class PowerUp {
   // Obtenir la description du power-up
   String get description {
     switch (type) {
-      case PowerUpType.lineBomb:
-        return 'Bombe en ligne';
+      case PowerUpType.lineHorizontal:
+        return 'Bombe ligne';
+      case PowerUpType.lineVertical:
+        return 'Bombe colonne';
       case PowerUpType.crossBomb:
-        return 'Bombe en croix';
+        return 'Bombe croix';
       case PowerUpType.colorBomb:
-        return 'Bombe de couleur';
-      case PowerUpType.lightning:
-        return 'Éclair';
+        return 'Bombe couleur';
     }
   }
 
   // Obtenir l'icône du power-up
   String get icon {
     switch (type) {
-      case PowerUpType.lineBomb:
-        return '💥';
+      case PowerUpType.lineHorizontal:
+        return '➡️';
+      case PowerUpType.lineVertical:
+        return '⬇️';
       case PowerUpType.crossBomb:
-        return '❌';
+        return '✖️';
       case PowerUpType.colorBomb:
         return '🌈';
-      case PowerUpType.lightning:
-        return '⚡';
     }
   }
 }

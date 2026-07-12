@@ -7,7 +7,9 @@ import 'package:flutter/foundation.dart';
 /// Les IDs Android sont configurés pour la production.
 /// Les IDs iOS utilisent des IDs de test (à remplacer lors de la configuration iOS).
 class AdMobConfig {
-  // Activez cette valeur pour utiliser automatiquement les blocs d'annonces en enchère.
+  // Bidding: laisser false tant que les unités bidding ne sont pas
+  // visibles/actives dans la console AdMob (sinon fill rate ↓).
+  // Priorité AdMob console: ajouter la médiation sur interstitial + rewarded.
   static const bool useBiddingAdsByDefault = false;
 
   // IDs d'application AdMob (Production IDs)
@@ -66,9 +68,8 @@ class AdMobConfig {
   // Configuration des publicités
   static const bool isTestMode = false; // Production mode activé
 
-  // 🔧 OPTIMISÉ: Fréquence réduite pour moins d'intrusion
-  static const int interstitialFrequency =
-      5; // TOUS LES 5 NIVEAUX pour une meilleure expérience utilisateur
+  // 🔧 Fréquence : tous les 4 niveaux (équilibre UX / revenu)
+  static const int interstitialFrequency = 4;
 
   // 🔧 OPTIMISÉ: Délai augmenté pour laisser le joueur savourer sa victoire
   static const int interstitialDelay =

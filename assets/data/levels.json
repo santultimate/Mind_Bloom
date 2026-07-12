@@ -602,6 +602,10 @@
           "type": "collectTiles",
           "tileType": "seed",
           "target": 39
+        },
+        {
+          "type": "clearJelly",
+          "target": 9
         }
       ],
       "initialGrid": [
@@ -756,27 +760,27 @@
         [
           false,
           false,
-          false,
-          false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
           false,
           false
         ],
         [
           false,
           false,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        [
           false,
           false,
-          false,
+          true,
+          true,
+          true,
           false,
           false
         ],
@@ -1515,6 +1519,14 @@
           "type": "collectTiles",
           "tileType": "moon",
           "target": 64
+        },
+        {
+          "type": "clearJelly",
+          "target": 16
+        },
+        {
+          "type": "clearBlockers",
+          "target": 5
         }
       ],
       "initialGrid": [
@@ -1604,18 +1616,9 @@
         [
           false,
           false,
+          true,
           false,
-          false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
           false,
           false
         ],
@@ -1623,8 +1626,17 @@
           false,
           false,
           false,
+          true,
           false,
           false,
+          false
+        ],
+        [
+          false,
+          false,
+          true,
+          false,
+          true,
           false,
           false
         ],
@@ -1659,47 +1671,47 @@
         ],
         [
           false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
           false
         ],
         [
           false,
+          true,
           false,
           false,
           false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
+          true,
           false,
           false,
           false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
+          true,
           false,
           false,
           false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
           false
         ],
         [
@@ -2839,6 +2851,14 @@
           "type": "collectTiles",
           "tileType": "seed",
           "target": 37
+        },
+        {
+          "type": "clearJelly",
+          "target": 16
+        },
+        {
+          "type": "clearBlockers",
+          "target": 8
         }
       ],
       "initialGrid": [
@@ -2928,10 +2948,20 @@
           false,
           false,
           false,
+          true,
+          true,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          true,
           false,
           false,
           false,
           false,
+          true,
           false
         ],
         [
@@ -2976,30 +3006,20 @@
         ],
         [
           false,
+          true,
           false,
           false,
           false,
           false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
           false,
           false,
-          false,
-          false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
           false,
           false,
           false
@@ -3029,40 +3049,40 @@
         [
           false,
           false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
           false,
           false
         ],
         [
           false,
           false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
           false,
           false
         ],
         [
           false,
           false,
+          true,
+          true,
+          true,
+          true,
+          false,
+          false
+        ],
+        [
           false,
           false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
           false,
           false
         ],
@@ -4229,6 +4249,14 @@
           "type": "collectTiles",
           "tileType": "gem",
           "target": 25
+        },
+        {
+          "type": "clearJelly",
+          "target": 18
+        },
+        {
+          "type": "clearBlockers",
+          "target": 5
         }
       ],
       "initialGrid": [
@@ -4346,11 +4374,11 @@
         ],
         [
           false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
           false,
           false
         ],
@@ -4397,53 +4425,53 @@
       ],
       "jelly": [
         [
+          true,
           false,
+          true,
           false,
+          true,
           false,
-          false,
-          false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
+          true,
           false,
+          true,
           false,
-          false,
-          false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
           false,
           false
         ],
         [
+          true,
           false,
+          true,
           false,
+          true,
           false,
-          false,
-          false,
-          false,
-          false,
+          true,
           false
         ],
         [
           false,
+          true,
           false,
+          true,
           false,
+          true,
           false,
+          false
+        ],
+        [
+          true,
           false,
+          true,
           false,
+          true,
           false,
+          true,
           false
         ],
         [
@@ -5842,6 +5870,14 @@
           "type": "collectTiles",
           "tileType": "leaf",
           "target": 38
+        },
+        {
+          "type": "clearJelly",
+          "target": 16
+        },
+        {
+          "type": "clearBlockers",
+          "target": 8
         }
       ],
       "initialGrid": [
@@ -5947,14 +5983,14 @@
       ],
       "blockers": [
         [
+          true,
           false,
           false,
           false,
           false,
           false,
           false,
-          false,
-          false,
+          true,
           false
         ],
         [
@@ -5983,8 +6019,19 @@
           false,
           false,
           false,
+          true,
+          true,
           false,
           false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          true,
+          true,
           false,
           false,
           false,
@@ -6013,25 +6060,14 @@
           false
         ],
         [
+          true,
           false,
           false,
           false,
           false,
           false,
           false,
-          false,
-          false,
-          false
-        ],
-        [
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
           false
         ],
         [
@@ -6070,14 +6106,14 @@
           false
         ],
         [
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
           false
         ],
         [
@@ -6103,14 +6139,14 @@
           false
         ],
         [
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
+          true,
           false
         ],
         [

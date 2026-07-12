@@ -14,6 +14,9 @@ class RewardsProvider extends ChangeNotifier {
   // === QUÊTES ===
   final Map<String, int> _questProgress = {};
   final Map<String, bool> _questCompleted = {};
+  final Map<String, bool> _questClaimed = {};
+  DateTime? _questsResetDate;
+
   // === ÉVÉNEMENTS ===
   final Map<String, dynamic> _eventProgress = {};
   bool _eventsEnabled = true;
@@ -24,6 +27,7 @@ class RewardsProvider extends ChangeNotifier {
   bool get dailyRewardClaimed => _dailyRewardClaimed;
   Map<String, int> get questProgress => Map.unmodifiable(_questProgress);
   Map<String, bool> get questCompleted => Map.unmodifiable(_questCompleted);
+  Map<String, bool> get questClaimed => Map.unmodifiable(_questClaimed);
   Map<String, dynamic> get eventProgress => Map.unmodifiable(_eventProgress);
   bool get eventsEnabled => _eventsEnabled;
 
@@ -66,6 +70,22 @@ class RewardsProvider extends ChangeNotifier {
         }
       }
 
+      final questClaimedString = prefs.getString('questClaimed');
+      if (questClaimedString != null && questClaimedString.isNotEmpty) {
+        for (final pair in questClaimedString.split(',')) {
+          if (pair.isEmpty) continue;
+          final parts = pair.split(':');
+          if (parts.length == 2) {
+            _questClaimed[parts[0]] = parts[1] == 'true';
+          }
+        }
+      }
+
+      final questsResetString = prefs.getString('questsResetDate');
+      if (questsResetString != null) {
+        _questsResetDate = DateTime.tryParse(questsResetString);
+      }
+
       // Charger les événements
       final eventProgressString = prefs.getString('eventProgress');
       if (eventProgressString != null && eventProgressString.isNotEmpty) {
@@ -85,8 +105,9 @@ class RewardsProvider extends ChangeNotifier {
 
       _eventsEnabled = prefs.getBool('eventsEnabled') ?? true;
 
-      // Vérifier les récompenses quotidiennes
+      // Vérifier les récompenses quotidiennes + reset quêtes journalières
       _checkDailyRewards();
+      await _ensureDailyQuestReset();
 
       if (kDebugMode) {
         debugPrint(
@@ -166,16 +187,73 @@ class RewardsProvider extends ChangeNotifier {
       _questCompleted[questId] = true;
     }
 
-    // Sauvegarder
+    _persistQuests();
+    notifyListeners();
+  }
+
+  /// Incrémente une quête (clamp à la cible).
+  Future<void> incrementQuest(String questId, int delta) async {
+    if (delta <= 0) return;
+    final target = _getQuestTarget(questId);
+    final current = _questProgress[questId] ?? 0;
+    if (current >= target && (_questCompleted[questId] ?? false)) {
+      // Déjà complète — garder la valeur
+      return;
+    }
+    await updateQuestProgress(questId, (current + delta).clamp(0, target));
+  }
+
+  /// Réclame la récompense d'une quête complétée.
+  Future<Map<String, int>> claimQuestReward(String questId) async {
+    if (!(_questCompleted[questId] ?? false)) {
+      throw Exception('Quête non terminée');
+    }
+    if (_questClaimed[questId] ?? false) {
+      throw Exception('Récompense déjà réclamée');
+    }
+
+    final quest = getAvailableQuests().firstWhere((q) => q['id'] == questId);
+    final reward = Map<String, int>.from(quest['reward'] as Map);
+
+    _questClaimed[questId] = true;
+    _persistQuests();
+    notifyListeners();
+    return reward;
+  }
+
+  bool isQuestClaimed(String questId) => _questClaimed[questId] ?? false;
+
+  void _persistQuests() {
     final progressString =
         _questProgress.entries.map((e) => '${e.key}:${e.value}').join(',');
     final completedString =
         _questCompleted.entries.map((e) => '${e.key}:${e.value}').join(',');
+    final claimedString =
+        _questClaimed.entries.map((e) => '${e.key}:${e.value}').join(',');
 
     BatchSaver.queueChange('questProgress', progressString);
     BatchSaver.queueChange('questCompleted', completedString);
+    BatchSaver.queueChange('questClaimed', claimedString);
+  }
 
-    notifyListeners();
+  Future<void> _ensureDailyQuestReset() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (_questsResetDate == null) {
+      _questsResetDate = today;
+      BatchSaver.queueChange('questsResetDate', today.toIso8601String());
+      return;
+    }
+    final last = DateTime(
+      _questsResetDate!.year,
+      _questsResetDate!.month,
+      _questsResetDate!.day,
+    );
+    if (today.isAfter(last)) {
+      await resetDailyQuests();
+      _questsResetDate = today;
+      BatchSaver.queueChange('questsResetDate', today.toIso8601String());
+    }
   }
 
   /// Obtient la cible d'une quête
@@ -199,9 +277,11 @@ class RewardsProvider extends ChangeNotifier {
   Future<void> resetDailyQuests() async {
     _questProgress.clear();
     _questCompleted.clear();
+    _questClaimed.clear();
 
     BatchSaver.queueChange('questProgress', '');
     BatchSaver.queueChange('questCompleted', '');
+    BatchSaver.queueChange('questClaimed', '');
 
     notifyListeners();
   }
@@ -236,6 +316,7 @@ class RewardsProvider extends ChangeNotifier {
         'progress': _questProgress['play_levels'] ?? 0,
         'reward': {'coins': 100, 'gems': 1},
         'completed': _questCompleted['play_levels'] ?? false,
+        'claimed': _questClaimed['play_levels'] ?? false,
       },
       {
         'id': 'collect_coins',
@@ -245,15 +326,17 @@ class RewardsProvider extends ChangeNotifier {
         'progress': _questProgress['collect_coins'] ?? 0,
         'reward': {'coins': 200, 'gems': 2},
         'completed': _questCompleted['collect_coins'] ?? false,
+        'claimed': _questClaimed['collect_coins'] ?? false,
       },
       {
         'id': 'use_powerups',
         'name': 'Stratège',
-        'description': 'Utilisez 5 power-ups',
+        'description': 'Utilisez 5 boosters',
         'target': _getQuestTarget('use_powerups'),
         'progress': _questProgress['use_powerups'] ?? 0,
         'reward': {'coins': 150, 'gems': 1},
         'completed': _questCompleted['use_powerups'] ?? false,
+        'claimed': _questClaimed['use_powerups'] ?? false,
       },
       {
         'id': 'complete_world',
@@ -263,6 +346,7 @@ class RewardsProvider extends ChangeNotifier {
         'progress': _questProgress['complete_world'] ?? 0,
         'reward': {'coins': 300, 'gems': 3},
         'completed': _questCompleted['complete_world'] ?? false,
+        'claimed': _questClaimed['complete_world'] ?? false,
       },
     ];
   }

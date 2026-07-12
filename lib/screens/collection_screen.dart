@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/providers/audio_provider.dart';
 import 'package:mind_bloom/providers/collection_provider.dart';
+import 'package:mind_bloom/providers/user_provider.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
 class CollectionScreen extends StatefulWidget {
@@ -721,7 +722,8 @@ class _CollectionScreenState extends State<CollectionScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: plant.isUnlocked
+                  onPressed: plant.isUnlocked &&
+                          collectionProvider.canUpgradePlant(plant.id)
                       ? () => _upgradePlant(plant, collectionProvider)
                       : null,
                   style: ElevatedButton.styleFrom(
@@ -735,9 +737,11 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     ),
                   ),
                   child: Text(
-                    plant.isUnlocked
-                        ? AppLocalizations.of(context)!.upgrade
-                        : AppLocalizations.of(context)!.locked,
+                    !plant.isUnlocked
+                        ? AppLocalizations.of(context)!.locked
+                        : !collectionProvider.canUpgradePlant(plant.id)
+                            ? AppLocalizations.of(context)!.maxPlantLevel
+                            : '${AppLocalizations.of(context)!.upgrade} (${collectionProvider.getUpgradeCost(plant.id)} ${AppLocalizations.of(context)!.coins})',
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                     ),
@@ -809,13 +813,39 @@ class _CollectionScreenState extends State<CollectionScreen> {
     }
   }
 
-  void _upgradePlant(Plant plant, CollectionProvider collectionProvider) {
-    collectionProvider.upgradePlant(plant.id);
+  void _upgradePlant(Plant plant, CollectionProvider collectionProvider) async {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    final l10n = AppLocalizations.of(context)!;
+
+    if (!collectionProvider.canUpgradePlant(plant.id)) {
+      return;
+    }
+
+    final cost = collectionProvider.getUpgradeCost(plant.id);
+    final spent = await userProvider.spendCoins(cost);
+    if (!spent) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.notEnoughCurrency(l10n.coins)),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    final ok = await collectionProvider.upgradePlant(plant.id);
+    if (!mounted) return;
+    if (!ok) {
+      await userProvider.addCoins(cost);
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(AppLocalizations.of(context)!
-            .plantUpgraded(_getPlantName(plant.nameKey), plant.level + 1)),
+        content: Text(
+          '${l10n.plantUpgraded(_getPlantName(plant.nameKey), plant.level + 1)} (−$cost)',
+        ),
         backgroundColor: AppColors.primary,
       ),
     );

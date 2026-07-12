@@ -54,6 +54,19 @@ class UserProvider extends ChangeNotifier {
   bool _debugModeEnabled = false;
   bool _tutorialCompleted = false;
 
+  // Inventaire boosters boutique
+  int _boosterShuffle = 3;
+  int _boosterHint = 3;
+  int _boosterExtraMoves = 1;
+  int _scoreMultiplierLevelsLeft = 0;
+
+  // Cosmétiques
+  String _avatarFrame = 'none'; // none | gold
+  final Set<String> _unlockedAvatarFrames = {'none'};
+
+  // Achievements réclamés
+  final Set<String> _claimedAchievements = {};
+
   // Timer pour la régénération des vies (en secondes)
   // Ce minuteur compte le temps jusqu'à la prochaine régénération de vie
   Timer? _lifeTimer;
@@ -101,6 +114,23 @@ class UserProvider extends ChangeNotifier {
   bool get debugModeEnabled => _debugModeEnabled;
   bool get tutorialCompleted => _tutorialCompleted;
 
+  // Boosters
+  int get boosterShuffle => _boosterShuffle;
+  int get boosterHint => _boosterHint;
+  int get boosterExtraMoves => _boosterExtraMoves;
+  int get scoreMultiplierLevelsLeft => _scoreMultiplierLevelsLeft;
+  bool get hasActiveScoreMultiplier => _scoreMultiplierLevelsLeft > 0;
+
+  // Cosmétiques
+  String get avatarFrame => _avatarFrame;
+  bool get hasGoldFrame => _avatarFrame == 'gold';
+  Set<String> get unlockedAvatarFrames =>
+      Set.unmodifiable(_unlockedAvatarFrames);
+
+  Set<String> get claimedAchievements =>
+      Set.unmodifiable(_claimedAchievements);
+  bool isAchievementClaimed(String id) => _claimedAchievements.contains(id);
+
   // Méthode pour définir la référence au WorldProvider
   void setWorldProvider(WorldProvider worldProvider) {
     _worldProvider = worldProvider;
@@ -140,6 +170,32 @@ class UserProvider extends ChangeNotifier {
       _autoHintsEnabled = prefs.getBool('autoHintsEnabled') ?? false;
       _debugModeEnabled = prefs.getBool('debugModeEnabled') ?? false;
       _tutorialCompleted = prefs.getBool('tutorialCompleted') ?? false;
+
+      // Boosters (starter pack si première install)
+      _boosterShuffle = prefs.getInt('boosterShuffle') ?? 3;
+      _boosterHint = prefs.getInt('boosterHint') ?? 3;
+      _boosterExtraMoves = prefs.getInt('boosterExtraMoves') ?? 1;
+      _scoreMultiplierLevelsLeft =
+          prefs.getInt('scoreMultiplierLevelsLeft') ?? 0;
+
+      // Cosmétiques
+      _avatarFrame = prefs.getString('avatarFrame') ?? 'none';
+      final frames = prefs.getStringList('unlockedAvatarFrames');
+      if (frames != null) {
+        _unlockedAvatarFrames
+          ..clear()
+          ..addAll(frames);
+      }
+      if (!_unlockedAvatarFrames.contains('none')) {
+        _unlockedAvatarFrames.add('none');
+      }
+
+      final claimed = prefs.getStringList('claimedAchievements');
+      if (claimed != null) {
+        _claimedAchievements
+          ..clear()
+          ..addAll(claimed);
+      }
 
       _currentStreak = prefs.getInt('currentStreak') ?? 0;
       _bestStreak = prefs.getInt('bestStreak') ?? 0;
@@ -257,6 +313,17 @@ class UserProvider extends ChangeNotifier {
       BatchSaver.queueChange('autoHintsEnabled', _autoHintsEnabled);
       BatchSaver.queueChange('debugModeEnabled', _debugModeEnabled);
       BatchSaver.queueChange('tutorialCompleted', _tutorialCompleted);
+
+      BatchSaver.queueChange('boosterShuffle', _boosterShuffle);
+      BatchSaver.queueChange('boosterHint', _boosterHint);
+      BatchSaver.queueChange('boosterExtraMoves', _boosterExtraMoves);
+      BatchSaver.queueChange(
+          'scoreMultiplierLevelsLeft', _scoreMultiplierLevelsLeft);
+      BatchSaver.queueChange('avatarFrame', _avatarFrame);
+      BatchSaver.queueChange(
+          'unlockedAvatarFrames', _unlockedAvatarFrames.toList());
+      BatchSaver.queueChange(
+          'claimedAchievements', _claimedAchievements.toList());
     } catch (error, stackTrace) {
       ErrorHandler.handleError(error, stackTrace,
           context: 'UserProvider._saveUserData');
@@ -631,17 +698,14 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Compléter un niveau
-  Future<void> completeLevel(int levelId, int stars, int score) async {
-    if (!_completedLevels.contains(levelId)) {
+  // Compléter un niveau — retourne les pièces gagnées
+  Future<int> completeLevel(int levelId, int stars, int score) async {
+    final isFirstClear = !_completedLevels.contains(levelId);
+    if (isFirstClear) {
       _completedLevels.add(levelId);
-
-      // Level completion processed successfully
-    } else {
-      // Level stars updated successfully
     }
 
-    // Mettre à jour la série de victoires
+    // Mettre à jour la série de victoires (unique source — ne pas rappeler updateStreak)
     _currentStreak++;
     if (_currentStreak > _bestStreak) {
       _bestStreak = _currentStreak;
@@ -663,6 +727,11 @@ class UserProvider extends ChangeNotifier {
       _perfectLevels++;
     }
 
+    // Consommer un niveau du booster multiplicateur de score
+    if (_scoreMultiplierLevelsLeft > 0) {
+      _scoreMultiplierLevelsLeft--;
+    }
+
     // Système de récompenses amélioré et plus généreux
     int baseReward = 30 + (levelId * 5); // Augmenté significativement
     int starBonus = stars * 20; // Doublé pour encourager la perfection
@@ -679,8 +748,7 @@ class UserProvider extends ChangeNotifier {
     int difficultyBonus = _calculateDifficultyBonus(levelId);
 
     // Bonus de première completion (très généreux)
-    int firstTimeBonus =
-        !_completedLevels.contains(levelId) ? (levelId * 10) : 0;
+    int firstTimeBonus = isFirstClear ? (levelId * 10) : 0;
 
     // Bonus de performance (nouveau)
     int performanceBonus = 0;
@@ -713,6 +781,7 @@ class UserProvider extends ChangeNotifier {
     }
 
     _coins += totalReward;
+    int milestoneCoins = 0;
 
     // Récompenses spéciales améliorées (+40% gems)
     if (stars == 3) {
@@ -740,7 +809,8 @@ class UserProvider extends ChangeNotifier {
     // Bonus de milestone de niveau (+bonus gems)
     if (levelId % 5 == 0) {
       _gems += (levelId ~/ 5) + 1; // +1 gem bonus supplémentaire
-      _coins += levelId * 10; // Bonus de pièces pour les milestones
+      milestoneCoins = levelId * 10;
+      _coins += milestoneCoins;
     }
 
     if (levelId % 10 == 0) {
@@ -786,6 +856,7 @@ class UserProvider extends ChangeNotifier {
     }
 
     notifyListeners();
+    return totalReward + milestoneCoins;
   }
 
   // Calculer le bonus de difficulté
@@ -915,6 +986,130 @@ class UserProvider extends ChangeNotifier {
   /// Marque le tutoriel comme terminé
   void setTutorialCompleted(bool completed) {
     _tutorialCompleted = completed;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  // === BOOSTERS BOUTIQUE ===
+
+  void addBoosterShuffle({int amount = 1}) {
+    _boosterShuffle += amount;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  void addBoosterHint({int amount = 1}) {
+    _boosterHint += amount;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  void addBoosterExtraMoves({int amount = 1}) {
+    _boosterExtraMoves += amount;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  void addScoreMultiplierLevels({int amount = 3}) {
+    _scoreMultiplierLevelsLeft += amount;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  bool useBoosterShuffle() {
+    if (_boosterShuffle <= 0) return false;
+    _boosterShuffle--;
+    _saveUserData();
+    notifyListeners();
+    return true;
+  }
+
+  bool useBoosterHint() {
+    if (_boosterHint <= 0) return false;
+    _boosterHint--;
+    _saveUserData();
+    notifyListeners();
+    return true;
+  }
+
+  bool useBoosterExtraMoves() {
+    if (_boosterExtraMoves <= 0) return false;
+    _boosterExtraMoves--;
+    _saveUserData();
+    notifyListeners();
+    return true;
+  }
+
+  /// Consomme 1 niveau de multiplicateur de score (appelé après une partie)
+  void consumeScoreMultiplierLevel() {
+    if (_scoreMultiplierLevelsLeft <= 0) return;
+    _scoreMultiplierLevelsLeft--;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  // === COSMÉTIQUES ===
+
+  void unlockGoldAvatarFrame({bool activate = true}) {
+    _unlockedAvatarFrames.add('gold');
+    if (activate) _avatarFrame = 'gold';
+    _saveUserData();
+    notifyListeners();
+  }
+
+  /// Réclame la récompense d'un achievement (une seule fois)
+  Future<bool> claimAchievementReward(String id, int coins) async {
+    if (_claimedAchievements.contains(id)) return false;
+    _claimedAchievements.add(id);
+    await addCoins(coins);
+    _saveUserData();
+    notifyListeners();
+    return true;
+  }
+
+  void setAvatarFrame(String frameId) {
+    if (!_unlockedAvatarFrames.contains(frameId)) return;
+    _avatarFrame = frameId;
+    _saveUserData();
+    notifyListeners();
+  }
+
+  // === PROGRESSION BOUTIQUE ===
+
+  /// Marque le premier niveau non complété comme passé (0★, sans récompenses)
+  Future<int?> skipNextLevel() async {
+    for (int id = 1; id <= AppConstants.maxLevels; id++) {
+      if (!_completedLevels.contains(id)) {
+        _completedLevels.add(id);
+        _levelStars.putIfAbsent(id, () => 0);
+
+        final world = WorldGenerator.getWorldByLevel(id);
+        if (world != null) {
+          await updateWorldProgress(world.id, id);
+          await _worldProvider?.onLevelCompleted(id, this);
+        }
+        _gameProgressionProvider?.syncWithUserProvider();
+        _saveUserData();
+        notifyListeners();
+        return id;
+      }
+    }
+    return null;
+  }
+
+  /// Débloque tous les niveaux (marque 1..max-1 complétés pour ouvrir le 100)
+  Future<void> unlockAllLevels() async {
+    for (int id = 1; id < AppConstants.maxLevels; id++) {
+      if (!_completedLevels.contains(id)) {
+        _completedLevels.add(id);
+        _levelStars.putIfAbsent(id, () => 0);
+      }
+    }
+    for (final world in WorldGenerator.predefinedWorlds) {
+      await updateWorldProgress(world.id, world.endLevel);
+    }
+    await _worldProvider?.onLevelCompleted(AppConstants.maxLevels - 1, this);
+    _gameProgressionProvider?.syncWithUserProvider();
     _saveUserData();
     notifyListeners();
   }

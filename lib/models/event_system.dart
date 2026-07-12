@@ -249,15 +249,15 @@ class EventSystem {
     };
   }
 
-  /// Festival d'Été
+  /// Festival d'Été (couvre juillet–mi-août)
   static Map<String, dynamic> _createSummerFestivalEvent(int year) {
-    final festivalStart = DateTime(year, 8, 1);
+    final festivalStart = DateTime(year, 7, 1);
     return {
       'id': 'summer_festival_$year',
       'name_key': 'summerFestivalEvent',
       'description_key': 'summerFestivalEventDescription',
       'start_date': festivalStart.toIso8601String(),
-      'end_date': festivalStart.add(const Duration(days: 14)).toIso8601String(),
+      'end_date': festivalStart.add(const Duration(days: 45)).toIso8601String(),
       'theme': 'festival',
       'type': 'special',
       'priority': 1,

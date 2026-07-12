@@ -4160,5 +4160,117 @@
   "plant_orchidee_lunaire_description": "An orchid that blooms under the moon",
   "@plant_orchidee_lunaire_description": {
     "description": "Description of the Lunar Orchid plant"
+  },
+
+  "dailyQuests": "Daily Quests",
+  "@dailyQuests": {
+    "description": "Daily quests section title"
+  },
+  "todaysReward": "Today's reward",
+  "@todaysReward": {
+    "description": "Today's daily reward title"
+  },
+  "comeBackTomorrow": "Come back tomorrow for a new reward",
+  "@comeBackTomorrow": {
+    "description": "Message when daily reward already claimed"
+  },
+  "questClaimed": "Claimed",
+  "@questClaimed": {
+    "description": "Quest reward already claimed label"
+  },
+  "maxPlantLevel": "Max level",
+  "@maxPlantLevel": {
+    "description": "Plant upgrade max level button"
+  },
+  "perfectStreak": "Perfect streak!",
+  "@perfectStreak": {
+    "description": "7+ day login streak badge"
+  },
+  "keepDailyStreakTip": "Log in every day to keep your streak and earn even better rewards!",
+  "@keepDailyStreakTip": {
+    "description": "Daily streak tip text"
+  },
+  "questPlayLevels": "Dedicated Player",
+  "@questPlayLevels": {
+    "description": "Quest name play levels"
+  },
+  "questPlayLevelsDesc": "Play 10 levels",
+  "@questPlayLevelsDesc": {
+    "description": "Quest description play levels"
+  },
+  "questCollectCoins": "Collector",
+  "@questCollectCoins": {
+    "description": "Quest name collect coins"
+  },
+  "questCollectCoinsDesc": "Collect 500 coins",
+  "@questCollectCoinsDesc": {
+    "description": "Quest description collect coins"
+  },
+  "questUseBoosters": "Strategist",
+  "@questUseBoosters": {
+    "description": "Quest name use boosters"
+  },
+  "questUseBoostersDesc": "Use 5 boosters",
+  "@questUseBoostersDesc": {
+    "description": "Quest description use boosters"
+  },
+  "questCompleteWorld": "Explorer",
+  "@questCompleteWorld": {
+    "description": "Quest name complete world"
+  },
+  "questCompleteWorldDesc": "Complete a world",
+  "@questCompleteWorldDesc": {
+    "description": "Quest description complete world"
+  },
+  "questClaimSuccess": "Quest claimed! +{coins} coins, +{gems} gems",
+  "@questClaimSuccess": {
+    "description": "Quest claim success snackbar",
+    "placeholders": {
+      "coins": { "type": "int" },
+      "gems": { "type": "int" }
+    }
+  },
+  "dailyClaimSuccess": "Reward claimed! +{coins} coins, +{gems} gems",
+  "@dailyClaimSuccess": {
+    "description": "Daily reward claim success snackbar",
+    "placeholders": {
+      "coins": { "type": "int" },
+      "gems": { "type": "int" }
+    }
+  },
+  "dayCount": "{count} day",
+  "@dayCount": {
+    "description": "Singular day count for streak",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dayCountPlural": "{count} days",
+  "@dayCountPlural": {
+    "description": "Plural day count for streak",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "restorePurchases": "Restore purchases",
+  "@restorePurchases": {
+    "description": "Button to restore IAP purchases"
+  },
+  "restorePurchasesSubtitle": "Restore remove-ads and previous store purchases",
+  "@restorePurchasesSubtitle": {
+    "description": "Subtitle for restore purchases"
+  },
+  "purchasesRestored": "Purchases restored",
+  "@purchasesRestored": {
+    "description": "Success after restoring IAP"
+  },
+  "purchasesRestoreFailed": "Could not restore purchases",
+  "@purchasesRestoreFailed": {
+    "description": "Error restoring IAP"
+  },
+  "purchasesUnavailable": "Store unavailable on this device",
+  "@purchasesUnavailable": {
+    "description": "IAP not available"
   }
 }

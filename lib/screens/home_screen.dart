@@ -17,9 +17,12 @@ import 'package:mind_bloom/screens/achievements_screen.dart';
 import 'package:mind_bloom/screens/worlds_screen.dart';
 import 'package:mind_bloom/screens/profile_screen.dart';
 import 'package:mind_bloom/screens/settings_screen.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
+import 'package:mind_bloom/providers/rewards_provider.dart';
 import 'package:mind_bloom/widgets/level_card.dart';
 import 'package:mind_bloom/widgets/status_bar.dart';
 import 'package:mind_bloom/widgets/banner_ad_widget.dart';
+import 'package:mind_bloom/screens/daily_rewards_screen.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -33,11 +36,28 @@ class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   World? _currentWorld;
   List<Level> _currentWorldLevels = [];
+  bool _dailyPopupChecked = false;
 
   @override
   void initState() {
     super.initState();
     _playBackgroundMusic();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowDailyReward());
+  }
+
+  Future<void> _maybeShowDailyReward() async {
+    if (_dailyPopupChecked || !mounted) return;
+    _dailyPopupChecked = true;
+
+    final rewardsProvider =
+        Provider.of<RewardsProvider>(context, listen: false);
+    if (rewardsProvider.dailyRewardClaimed) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => const DailyRewardsScreen(),
+      ),
+    );
   }
 
   @override
@@ -597,13 +617,34 @@ class _HomeScreenState extends State<HomeScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Pas de vies !'),
-        content: Text(
-            'Vous n\'avez plus de vies. Attendez qu\'elles se régénèrent ou achetez-en dans la boutique.'),
+        title: Text(l10n.noLives),
+        content: Text(l10n.noLivesMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text('Attendre'),
+            child: Text(l10n.wait),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              final adProvider =
+                  Provider.of<AdProvider>(context, listen: false);
+              final userProvider =
+                  Provider.of<UserProvider>(context, listen: false);
+              final success = await adProvider.showRewardedAd(
+                onReward: () {
+                  userProvider.addLives(1);
+                  adProvider.markRewardedAdWatched();
+                },
+                rewardType: 'lives',
+              );
+              if (!success && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.adError)),
+                );
+              }
+            },
+            child: Text(l10n.watchAd),
           ),
           ElevatedButton(
             onPressed: () {
@@ -614,7 +655,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             },
-            child: Text('Boutique'),
+            child: Text(l10n.shop),
           ),
         ],
       ),

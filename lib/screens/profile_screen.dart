@@ -106,9 +106,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
               color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.3),
-                width: 3,
+                color: userProvider.hasGoldFrame
+                    ? AppColors.gold
+                    : Colors.white.withValues(alpha: 0.3),
+                width: userProvider.hasGoldFrame ? 4 : 3,
               ),
+              boxShadow: userProvider.hasGoldFrame
+                  ? [
+                      BoxShadow(
+                        color: AppColors.gold.withValues(alpha: 0.5),
+                        blurRadius: 12,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
             ),
             child: Icon(
               Icons.person,

@@ -417,4 +417,49 @@ class AppTheme {
       ),
     );
   }
+
+  /// Thèmes boutique : nature / ocean (seed colors)
+  static Color _primaryForPack(String pack) {
+    switch (pack) {
+      case 'nature':
+        return const Color(0xFF4CAF50);
+      case 'ocean':
+        return const Color(0xFF0288D1);
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  static Color _secondaryForPack(String pack) {
+    switch (pack) {
+      case 'nature':
+        return const Color(0xFF8BC34A);
+      case 'ocean':
+        return const Color(0xFF26C6DA);
+      default:
+        return AppColors.secondary;
+    }
+  }
+
+  static ThemeData lightThemeForPack(String pack) {
+    final base = lightTheme;
+    if (pack == 'default') return base;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: _primaryForPack(pack),
+        secondary: _secondaryForPack(pack),
+      ),
+    );
+  }
+
+  static ThemeData darkThemeForPack(String pack) {
+    final base = darkTheme;
+    if (pack == 'default') return base;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: _primaryForPack(pack),
+        secondary: _secondaryForPack(pack),
+      ),
+    );
+  }
 }

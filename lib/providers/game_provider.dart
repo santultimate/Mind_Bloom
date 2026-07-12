@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/tile.dart';
 import '../models/level.dart';
+import '../models/special_combination.dart';
 import 'collection_provider.dart';
 import 'user_provider.dart';
 import '../utils/vibration_helper.dart';
@@ -83,6 +84,80 @@ class GameProvider extends ChangeNotifier {
   // Référence au CollectionProvider pour les bonus
   CollectionProvider? _collectionProvider;
 
+  // Multiplicateur de score boutique (actif pendant le niveau)
+  bool _shopScoreMultiplierActive = false;
+
+  // État runtime blockers / jelly (copie mutable du niveau)
+  List<List<bool>> _blockers = [];
+  List<List<bool>> _jelly = [];
+  List<List<bool>> get blockers => _blockers;
+  List<List<bool>> get jelly => _jelly;
+
+  bool hasBlockerAt(int row, int col) {
+    if (row < 0 ||
+        col < 0 ||
+        row >= _blockers.length ||
+        col >= _blockers[row].length) {
+      return false;
+    }
+    return _blockers[row][col];
+  }
+
+  bool hasJellyAt(int row, int col) {
+    if (row < 0 ||
+        col < 0 ||
+        row >= _jelly.length ||
+        col >= _jelly[row].length) {
+      return false;
+    }
+    return _jelly[row][col];
+  }
+
+  List<List<bool>> _copyBoolGrid(List<List<bool>> source, int size) {
+    if (source.isEmpty || source.length != size) {
+      return List.generate(size, (_) => List.filled(size, false));
+    }
+    return source.map((row) => List<bool>.from(row)).toList();
+  }
+
+  void _initBoardOverlays(Level level) {
+    final size = level.gridSize;
+    _blockers = _copyBoolGrid(level.blockers, size);
+    _jelly = _copyBoolGrid(level.jelly, size);
+
+    _currentObjectives = _currentObjectives.map((objective) {
+      if (objective.type == LevelObjectiveType.clearBlockers) {
+        final count = _countTrue(_blockers);
+        return LevelObjective(
+          type: objective.type,
+          tileType: objective.tileType,
+          target: objective.target > 0 ? objective.target : count,
+          current: 0,
+        );
+      }
+      if (objective.type == LevelObjectiveType.clearJelly) {
+        final count = _countTrue(_jelly);
+        return LevelObjective(
+          type: objective.type,
+          tileType: objective.tileType,
+          target: objective.target > 0 ? objective.target : count,
+          current: 0,
+        );
+      }
+      return objective;
+    }).toList();
+  }
+
+  int _countTrue(List<List<bool>> grid) {
+    int n = 0;
+    for (final row in grid) {
+      for (final v in row) {
+        if (v) n++;
+      }
+    }
+    return n;
+  }
+
   /// Initialisation du niveau
   Future<bool> startLevel(Level level,
       {CollectionProvider? collectionProvider,
@@ -94,6 +169,9 @@ class GameProvider extends ChangeNotifier {
         // Pas de vie disponible
         return false;
       }
+      _shopScoreMultiplierActive = userProvider.hasActiveScoreMultiplier;
+    } else {
+      _shopScoreMultiplierActive = false;
     }
 
     _collectionProvider = collectionProvider;
@@ -120,21 +198,13 @@ class GameProvider extends ChangeNotifier {
     _selectedTile = null;
     _nextTileId = 0;
 
+    _initBoardOverlays(level);
+
     // 🐛 DEBUG: Tracer l'initialisation de _movesLeft
     if (kDebugMode) {
       debugPrint(
           '🎬 Level ${level.id} started! _movesLeft initialized to: $_movesLeft, _movesPlayed: $_movesPlayed (maxMoves: ${level.maxMoves})');
     }
-
-    // Debug pour tous les niveaux (commenté pour production)
-    // if (kDebugMode) {
-    //   debugPrint('=== DEBUG LEVEL ${level.id} GAMEPLAY ===');
-    //   debugPrint('Starting Level ${level.id} with:');
-    //   debugPrint('  Grid Size: ${level.gridSize}');
-    //   debugPrint('  Max Moves: ${level.maxMoves}');
-    //   debugPrint('  Time Left: ${_calculateTimeForLevel(level)}');
-    //   debugPrint('  Objectives: ${level.objectives.length}');
-    // }
 
     // 🚀 TIMER SUPPRIMÉ - Le jeu n'a plus de limite de temps
     _timeLeft = 0; // Pas de timer de jeu
@@ -143,48 +213,6 @@ class GameProvider extends ChangeNotifier {
     _applyCollectionBonuses();
 
     _generateGrid(level.gridSize);
-
-    // Debug de la grille générée pour tous les niveaux (commenté pour production)
-    // if (kDebugMode) {
-    //   debugPrint('Level ${level.id} Grid Generated:');
-
-    //   // Debug de la distribution des tuiles
-    //   final tileCounts = <TileType, int>{};
-    //   for (int row = 0; row < _grid.length; row++) {
-    //     String rowStr = '';
-    //     for (int col = 0; col < _grid[row].length; col++) {
-    //       if (_grid[row][col] != null) {
-    //         final tile = _grid[row][col]!;
-    //         final type = tile.type;
-    //         tileCounts[type] = (tileCounts[type] ?? 0) + 1;
-    //         rowStr += '${type.name[0].toUpperCase()} ';
-    //       } else {
-    //         rowStr += 'X ';
-    //       }
-    //     }
-    //     debugPrint('  Row $row: $rowStr');
-    //   }
-
-    //   // Afficher la distribution des tuiles
-    //   debugPrint('Tile Distribution:');
-    //   tileCounts.forEach((type, count) {
-    //     debugPrint('  $type: $count');
-    //   });
-
-    //   // Vérifier les objectifs
-    //   debugPrint('Objectives Check:');
-    //   for (final objective in _currentObjectives) {
-    //     if (objective.type == LevelObjectiveType.collectTiles &&
-    //         objective.tileType != null) {
-    //       final available = tileCounts[objective.tileType!] ?? 0;
-    //       final required = objective.target;
-    //       final status = available >= required ? '✅' : '❌';
-    //       debugPrint('  $status ${objective.tileType}: $available/$required');
-    //     }
-    //   }
-
-    //   debugPrint('==============================');
-    // }
 
     notifyListeners();
     return true;
@@ -609,17 +637,29 @@ class GameProvider extends ChangeNotifier {
   void _executeSwap(Tile tile1, Tile tile2, {BuildContext? context}) {
     _swapTiles(tile1, tile2);
 
-    if (_hasMatches()) {
-      _movesLeft--;
-      _movesPlayed++; // 🔧 CORRECTIF: Incrémenter le compteur de coups
+    final specialSwap = tile1.hasPowerUp || tile2.hasPowerUp;
 
-      // 🐛 DEBUG: Tracer la décrémentation de _movesLeft
+    if (_hasMatches() || specialSwap) {
+      _movesLeft--;
+      _movesPlayed++;
+
       if (kDebugMode) {
         debugPrint(
             '🎮 Move played! _movesPlayed: $_movesPlayed, _movesLeft: $_movesLeft');
       }
 
-      _processMatches(context: context);
+      if (specialSwap && !_hasMatches()) {
+        _processSpecialSwap(tile1, tile2, context: context);
+      } else {
+        _processMatches(
+          context: context,
+          colorBombPartner: specialSwap
+              ? (tile1.powerUp == PowerUpType.colorBomb
+                  ? tile2
+                  : (tile2.powerUp == PowerUpType.colorBomb ? tile1 : null))
+              : null,
+        );
+      }
     } else {
       // Swap invalide → revert avec animation
       Future.delayed(const Duration(milliseconds: 200), () {
@@ -754,15 +794,49 @@ class GameProvider extends ChangeNotifier {
 
   bool _hasMatches() => _findMatches().isNotEmpty;
 
+  /// Active un power-up échangé sans match classique 3+
+  Future<void> _processSpecialSwap(Tile a, Tile b,
+      {BuildContext? context}) async {
+    if (_isAnimating) return;
+    _isAnimating = true;
+
+    final toClear = <Tile>{a, b};
+    if (a.hasPowerUp) {
+      toClear.addAll(_getPowerUpAffectedTiles(a, partner: b));
+    }
+    if (b.hasPowerUp) {
+      toClear.addAll(_getPowerUpAffectedTiles(b, partner: a));
+    }
+
+    // Chaînage si d'autres power-ups sont touchés
+    final expanded = _expandWithPowerUps(toClear, colorBombPartner: a.hasPowerUp ? b : a);
+
+    _batchUpdate(() {
+      _clearTileSet(expanded, spawnPowerUp: null);
+    });
+
+    await Future.delayed(const Duration(milliseconds: 350));
+    _batchUpdate(() => _applyGravity());
+    await Future.delayed(const Duration(milliseconds: 250));
+    _batchUpdate(() => _fillEmpty());
+    await Future.delayed(const Duration(milliseconds: 250));
+
+    _isAnimating = false;
+    // Continuer les cascades normales
+    await _processMatches(context: context);
+  }
+
   /// Process complet : matches → suppression → gravité → refill → cascade
-  /// 🔧 OPTIMISÉ: Utilisation de _batchUpdate pour réduire les rebuilds
-  Future<void> _processMatches({BuildContext? context}) async {
+  Future<void> _processMatches({
+    BuildContext? context,
+    Tile? colorBombPartner,
+  }) async {
     if (_isAnimating) return;
     _isAnimating = true;
 
     int comboCount = 0;
     int totalMatchedTiles = 0;
-    const maxCombos = 5; // Augmenté pour plus de satisfaction
+    const maxCombos = 5;
 
     while (comboCount < maxCombos) {
       final matches = _findMatches();
@@ -770,70 +844,65 @@ class GameProvider extends ChangeNotifier {
 
       comboCount++;
 
-      // Calculer les bonus de combo
       int comboMultiplier = 1;
       if (comboCount >= 2) comboMultiplier = 2;
       if (comboCount >= 3) comboMultiplier = 3;
       if (comboCount >= 4) comboMultiplier = 4;
       if (comboCount >= 5) comboMultiplier = 5;
 
-      // Vibration pour les matches
       if (context != null && matches.isNotEmpty) {
         final totalMatchSize =
             matches.fold<int>(0, (sum, match) => sum + match.length);
         VibrationHelper.tileMatch(context, matchSize: totalMatchSize);
       }
 
-      // 🔧 GROUPER: suppression, score et objectifs en un seul update
       _batchUpdate(() {
         for (var match in matches) {
-          totalMatchedTiles += match.length;
+          // Power-up à créer AVANT expansion (basé sur le match naturel)
+          final spawnType = _powerUpToSpawn(match);
+          final anchor = _pickPowerUpAnchor(match);
 
-          for (var tile in match) {
-            _grid[tile.row][tile.col] = null;
-            _updateObjectives(tile.type);
-          }
+          // Étendre avec activation des power-ups déjà présents
+          final expanded =
+              _expandWithPowerUps(match, colorBombPartner: colorBombPartner);
+          totalMatchedTiles += expanded.length;
 
-          // Score avec bonus pour les combos spéciaux et les cascades
-          int baseScore = match.length * 15; // Augmenté de 10 à 15
+          final specialBonus = _specialShapeBonus(match);
 
-          // Bonus de taille de match
+          _clearTileSet(expanded, spawnPowerUp: spawnType, anchor: anchor);
+
+          int baseScore = expanded.length * 15;
+
           if (match.length >= 7) {
-            baseScore *= 5; // Bonus x5 pour 7+ tuiles (nouveau)
+            baseScore *= 5;
           } else if (match.length >= 6) {
-            baseScore *= 4; // Bonus x4 pour 6 tuiles (nouveau)
+            baseScore *= 4;
           } else if (match.length >= 5) {
-            baseScore *= 3; // Bonus x3 pour 5+ tuiles
+            baseScore *= 3;
           } else if (match.length >= 4) {
-            baseScore *= 2; // Bonus x2 pour 4 tuiles
+            baseScore *= 2;
           }
 
-          // Bonus de combo en cascade
+          baseScore += specialBonus;
+          if (spawnType != null) baseScore += 80;
+
           baseScore *= comboMultiplier;
 
-          // Bonus spécial pour les gros combos
           if (totalMatchedTiles >= 20) {
-            baseScore *= 2; // Bonus spectaculaire
+            baseScore *= 2;
           }
 
-          // Appliquer les bonus des collections
           baseScore = _applyScoreMultiplier(baseScore);
-
           _score += baseScore;
-
-          // Mettre à jour les objectifs de score
           _updateScoreObjectives();
 
-          // Feedback spécial pour les gros matches
-          if (match.length >= 5) {
+          if (match.length >= 5 || spawnType != null) {
             _showSpecialEffect(match);
           }
         }
       });
-      await Future.delayed(const Duration(
-          milliseconds: 350)); // Légèrement plus long pour apprécier
+      await Future.delayed(const Duration(milliseconds: 350));
 
-      // 🔧 GROUPER: gravité et refill ensemble
       _batchUpdate(() {
         _applyGravity();
       });
@@ -845,24 +914,153 @@ class GameProvider extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 250));
     }
 
-    // 🔧 GROUPER: Récompenses finales et fin d'animation
     _batchUpdate(() {
-      // Récompenses bonus pour les gros combos
       if (comboCount >= 3) {
-        _score += comboCount * 50; // Bonus de combo
+        _score += comboCount * 50;
       }
       if (comboCount >= 5) {
-        _score += 200; // Bonus spectaculaire
+        _score += 200;
       }
-
-      // Mettre à jour les objectifs de score avec les bonus finaux
       _updateScoreObjectives();
-
       _isAnimating = false;
     });
 
-    // Vérifier si le jeu est terminé
     _checkGameEnd();
+  }
+
+  /// Détermine le power-up à créer depuis un match
+  PowerUpType? _powerUpToSpawn(Set<Tile> match) {
+    // Ne pas créer de power-up si le match ne contient que des power-ups déjà spéciaux
+    // (évite la sur-génération en cascade)
+    final naturalTiles = match.where((t) => !t.hasPowerUp).length;
+    if (naturalTiles < 4 && match.length < 4) return null;
+
+    final rows = match.map((t) => t.row).toSet();
+    final cols = match.map((t) => t.col).toSet();
+    final isLine = rows.length == 1 || cols.length == 1;
+    final isShape = rows.length > 1 && cols.length > 1;
+
+    if (match.length >= 5 && isLine) {
+      return PowerUpType.colorBomb;
+    }
+    if (match.length >= 5 && isShape) {
+      return PowerUpType.crossBomb;
+    }
+    if (match.length >= 4 && rows.length == 1) {
+      return PowerUpType.lineHorizontal;
+    }
+    if (match.length >= 4 && cols.length == 1) {
+      return PowerUpType.lineVertical;
+    }
+    if (match.length >= 4 && isShape) {
+      return PowerUpType.crossBomb;
+    }
+    return null;
+  }
+
+  Tile _pickPowerUpAnchor(Set<Tile> match) {
+    // Centre du match (médiane)
+    final sorted = match.toList()
+      ..sort((a, b) {
+        final byRow = a.row.compareTo(b.row);
+        return byRow != 0 ? byRow : a.col.compareTo(b.col);
+      });
+    return sorted[sorted.length ~/ 2];
+  }
+
+  /// Étend un set de tuiles avec les effets des power-ups (chaînage)
+  Set<Tile> _expandWithPowerUps(Set<Tile> seed, {Tile? colorBombPartner}) {
+    final result = Set<Tile>.from(seed);
+    final queue = List<Tile>.from(seed.where((t) => t.hasPowerUp));
+    final processed = <int>{};
+
+    while (queue.isNotEmpty) {
+      final special = queue.removeAt(0);
+      if (processed.contains(special.id)) continue;
+      processed.add(special.id);
+
+      final affected =
+          _getPowerUpAffectedTiles(special, partner: colorBombPartner);
+      for (final t in affected) {
+        if (result.add(t) && t.hasPowerUp && !processed.contains(t.id)) {
+          queue.add(t);
+        }
+      }
+    }
+    return result;
+  }
+
+  List<Tile> _getPowerUpAffectedTiles(Tile special, {Tile? partner}) {
+    final size = _grid.length;
+    final tiles = <Tile>[];
+    if (special.powerUp == null) return tiles;
+
+    switch (special.powerUp!) {
+      case PowerUpType.lineHorizontal:
+        for (int c = 0; c < size; c++) {
+          final t = _grid[special.row][c];
+          if (t != null) tiles.add(t);
+        }
+        break;
+      case PowerUpType.lineVertical:
+        for (int r = 0; r < size; r++) {
+          final t = _grid[r][special.col];
+          if (t != null) tiles.add(t);
+        }
+        break;
+      case PowerUpType.crossBomb:
+        for (int c = 0; c < size; c++) {
+          final t = _grid[special.row][c];
+          if (t != null) tiles.add(t);
+        }
+        for (int r = 0; r < size; r++) {
+          final t = _grid[r][special.col];
+          if (t != null) tiles.add(t);
+        }
+        break;
+      case PowerUpType.colorBomb:
+        final targetType = partner?.type ?? special.type;
+        for (int r = 0; r < size; r++) {
+          for (int c = 0; c < size; c++) {
+            final t = _grid[r][c];
+            if (t != null && t.type == targetType) {
+              tiles.add(t);
+            }
+          }
+        }
+        break;
+    }
+    return tiles;
+  }
+
+  /// Supprime un set de tuiles et optionnellement spawne un power-up
+  void _clearTileSet(
+    Set<Tile> tiles, {
+    PowerUpType? spawnPowerUp,
+    Tile? anchor,
+  }) {
+    final spawnRow = anchor?.row;
+    final spawnCol = anchor?.col;
+    final spawnType = anchor?.type;
+
+    for (final tile in tiles) {
+      _clearOverlaysAt(tile.row, tile.col);
+      _grid[tile.row][tile.col] = null;
+      _updateObjectives(tile.type);
+    }
+
+    if (spawnPowerUp != null &&
+        spawnRow != null &&
+        spawnCol != null &&
+        spawnType != null) {
+      _grid[spawnRow][spawnCol] = Tile.special(
+        id: _nextTileId++,
+        type: spawnType,
+        row: spawnRow,
+        col: spawnCol,
+        powerUp: spawnPowerUp,
+      );
+    }
   }
 
   /// Affiche un effet spécial pour les gros matches
@@ -934,8 +1132,7 @@ class GameProvider extends ChangeNotifier {
     final size = _grid.length;
     bool moved = true;
     int iterations = 0;
-    const maxIterations =
-        10; // 🔧 CORRECTION: Protection contre les boucles infinies
+    const maxIterations = 10;
 
     while (moved && iterations < maxIterations) {
       moved = false;
@@ -958,21 +1155,12 @@ class GameProvider extends ChangeNotifier {
         }
       }
     }
-
-    // 🔧 CORRECTION: Log d'avertissement si trop d'itérations
-    if (iterations >= maxIterations) {
-      // Commenté pour la version de production
-      // if (kDebugMode) {
-      //   debugPrint('Warning: Gravity loop reached max iterations');
-      // }
-    }
   }
 
   /// Remplit les cases vides en haut
   void _fillEmpty() {
     final size = _grid.length;
 
-    // Calculer la distribution des tuiles pour le remplissage
     final tileDistribution = _calculateTileDistribution(size * size);
 
     for (int r = 0; r < size; r++) {
@@ -983,6 +1171,44 @@ class GameProvider extends ChangeNotifier {
         }
       }
     }
+  }
+
+  /// Détruit jelly / blocker sur une cellule matchée (overlays sous tuile)
+  void _clearOverlaysAt(int row, int col) {
+    if (hasJellyAt(row, col)) {
+      _jelly[row][col] = false;
+      _updateOverlayObjective(LevelObjectiveType.clearJelly, 1);
+    }
+    if (hasBlockerAt(row, col)) {
+      _blockers[row][col] = false;
+      _updateOverlayObjective(LevelObjectiveType.clearBlockers, 1);
+    }
+  }
+
+  void _updateOverlayObjective(LevelObjectiveType type, int amount) {
+    for (final objective in _currentObjectives) {
+      if (objective.type == type && objective.current < objective.target) {
+        objective.current =
+            (objective.current + amount).clamp(0, objective.target);
+      }
+    }
+    if (isLevelCompleted()) {
+      _isAnimating = false;
+      notifyListeners();
+      _checkGameEnd();
+    }
+  }
+
+  /// Bonus score pour formes L/T/+ détectées sur un match
+  int _specialShapeBonus(Set<Tile> match) {
+    if (match.length < 4) return 0;
+    if (match.length >= 5) return 150;
+    final rows = match.map((t) => t.row).toSet();
+    final cols = match.map((t) => t.col).toSet();
+    if (rows.length > 1 && cols.length > 1) {
+      return 100; // forme L/T/+
+    }
+    return 50; // 4 en ligne
   }
 
   /// Crée une tuile intelligente qui évite les matches directs avec distribution optimisée
@@ -1193,34 +1419,26 @@ class GameProvider extends ChangeNotifier {
     _gameEndCallbackFired = false; // Réinitialiser le flag
   }
 
-  /// Mélange la grille
+  /// Mélange la grille (préserve les power-ups en place)
   void shuffleBoard() {
     if (_isAnimating) return;
 
     final size = _grid.length;
-    final allTiles = <Tile>[];
+    final normalTiles = <Tile>[];
 
-    // Collecter toutes les tuiles
     for (int r = 0; r < size; r++) {
       for (int c = 0; c < size; c++) {
-        if (_grid[r][c] != null) {
-          allTiles.add(_grid[r][c]!);
+        final tile = _grid[r][c];
+        if (tile != null && !tile.hasPowerUp) {
+          normalTiles.add(tile);
         }
       }
     }
 
-    // Mélanger les types
-    allTiles.shuffle(_random);
+    final types = normalTiles.map((t) => t.type).toList()..shuffle(_random);
 
-    // Redistribuer
-    int index = 0;
-    for (int r = 0; r < size; r++) {
-      for (int c = 0; c < size; c++) {
-        if (_grid[r][c] != null) {
-          _grid[r][c]!.type = allTiles[index].type;
-          index++;
-        }
-      }
+    for (int i = 0; i < normalTiles.length; i++) {
+      normalTiles[i].type = types[i];
     }
 
     notifyListeners();
@@ -1319,41 +1537,36 @@ class GameProvider extends ChangeNotifier {
 
   /// Redémarre un niveau sans consommer de vie
   void _restartLevel(Level level) {
-    _collectionProvider = _collectionProvider;
     _currentLevel = level;
 
-    // 🔧 CORRECTION: Réinitialiser complètement les objectifs avec current = 0
-    _currentObjectives = level.objectives
+    final consolidatedObjectives =
+        Level.consolidateObjectives(level.objectives);
+    _currentObjectives = consolidatedObjectives
         .map((objective) => LevelObjective(
               type: objective.type,
               tileType: objective.tileType,
               target: objective.target,
-              current: 0, // Réinitialiser à 0
+              current: 0,
             ))
         .toList();
 
     _score = 0;
     _movesLeft = level.maxMoves;
-    _movesPlayed = 0; // 🔧 CORRECTIF: Réinitialiser le compteur de coups
-    _gameEndCallbackFired =
-        false; // 🔧 CORRECTIF: Réinitialiser le flag de fin de jeu
+    _movesPlayed = 0;
+    _gameEndCallbackFired = false;
     _selectedTile = null;
     _nextTileId = 0;
 
-    // 🐛 DEBUG: Tracer la réinitialisation de _movesLeft (restart/replay)
+    _initBoardOverlays(level);
+
     if (kDebugMode) {
       debugPrint(
           '🔄 Level restarted! _movesLeft reset to: $_movesLeft, _movesPlayed: $_movesPlayed (maxMoves: ${level.maxMoves})');
     }
 
-    // 🚀 TIMER SUPPRIMÉ - Le jeu n'a plus de limite de temps
-    _timeLeft = 0; // Pas de timer de jeu
-
-    // Appliquer les bonus des collections
+    _timeLeft = 0;
     _applyCollectionBonuses();
-
     _generateGrid(level.gridSize);
-
     notifyListeners();
   }
 
@@ -1372,29 +1585,42 @@ class GameProvider extends ChangeNotifier {
     }
   }
 
-  /// Appliquer le multiplicateur de score des collections
+  /// Appliquer le multiplicateur de score (collections + shop)
   int _applyScoreMultiplier(int baseScore) {
-    if (_collectionProvider == null) return baseScore;
+    double multiplier = 1.0;
 
-    final bonuses = _collectionProvider!.getActiveBonuses();
-
-    if (bonuses.containsKey(BonusType.scoreMultiplier)) {
-      return (baseScore * bonuses[BonusType.scoreMultiplier]!).toInt();
+    if (_collectionProvider != null) {
+      final bonuses = _collectionProvider!.getActiveBonuses();
+      if (bonuses.containsKey(BonusType.scoreMultiplier)) {
+        multiplier *= bonuses[BonusType.scoreMultiplier]!;
+      }
     }
 
-    return baseScore;
+    if (_shopScoreMultiplierActive) {
+      multiplier *= 2.0;
+    }
+
+    return (baseScore * multiplier).toInt();
+  }
+
+  /// Ajoute des coups (booster mid-partie)
+  void addMoves(int count) {
+    if (count <= 0 || _currentLevel == null) return;
+    _movesLeft += count;
+    notifyListeners();
   }
 
   /// Mettre à jour la progression des collections
   void updateCollectionProgress({
     int? matches,
     int? perfectLevel,
+    bool levelWon = false,
   }) {
     if (_collectionProvider == null) return;
 
     _collectionProvider!.updateProgress(
       score: _score,
-      levelsCompleted: perfectLevel != null ? 1 : 0,
+      levelsCompleted: levelWon ? 1 : (perfectLevel != null ? 1 : 0),
       matches: matches,
       perfectLevels: perfectLevel,
     );

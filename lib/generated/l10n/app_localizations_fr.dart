@@ -2192,4 +2192,86 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get plant_orchidee_lunaire_description =>
       'Une orchidée qui fleurit sous la lune';
+
+  @override
+  String get dailyQuests => 'Quêtes du jour';
+
+  @override
+  String get todaysReward => 'Récompense du jour';
+
+  @override
+  String get comeBackTomorrow => 'Revenez demain pour une nouvelle récompense';
+
+  @override
+  String get questClaimed => 'Réclamé';
+
+  @override
+  String get maxPlantLevel => 'Niveau max';
+
+  @override
+  String get perfectStreak => 'Série parfaite !';
+
+  @override
+  String get keepDailyStreakTip =>
+      'Connectez-vous chaque jour pour maintenir votre série et obtenir des récompenses encore plus importantes !';
+
+  @override
+  String get questPlayLevels => 'Joueur assidu';
+
+  @override
+  String get questPlayLevelsDesc => 'Jouez 10 niveaux';
+
+  @override
+  String get questCollectCoins => 'Collectionneur';
+
+  @override
+  String get questCollectCoinsDesc => 'Collectez 500 pièces';
+
+  @override
+  String get questUseBoosters => 'Stratège';
+
+  @override
+  String get questUseBoostersDesc => 'Utilisez 5 boosters';
+
+  @override
+  String get questCompleteWorld => 'Explorateur';
+
+  @override
+  String get questCompleteWorldDesc => 'Terminez un monde';
+
+  @override
+  String questClaimSuccess(int coins, int gems) {
+    return 'Quête réclamée ! +$coins pièces, +$gems gemmes';
+  }
+
+  @override
+  String dailyClaimSuccess(int coins, int gems) {
+    return 'Récompense réclamée ! +$coins pièces, +$gems gemmes';
+  }
+
+  @override
+  String dayCount(int count) {
+    return '$count jour';
+  }
+
+  @override
+  String dayCountPlural(int count) {
+    return '$count jours';
+  }
+
+  @override
+  String get restorePurchases => 'Restaurer les achats';
+
+  @override
+  String get restorePurchasesSubtitle =>
+      'Restaurer sans pub et les achats précédents';
+
+  @override
+  String get purchasesRestored => 'Achats restaurés';
+
+  @override
+  String get purchasesRestoreFailed => 'Impossible de restaurer les achats';
+
+  @override
+  String get purchasesUnavailable => 'Boutique indisponible sur cet appareil';
 }

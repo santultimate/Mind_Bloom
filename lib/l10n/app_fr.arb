@@ -3183,5 +3183,117 @@
   "plant_orchidee_lunaire_description": "Une orchidée qui fleurit sous la lune",
   "@plant_orchidee_lunaire_description": {
     "description": "Description de la plante Orchidée Lunaire"
+  },
+
+  "dailyQuests": "Quêtes du jour",
+  "@dailyQuests": {
+    "description": "Titre section quêtes quotidiennes"
+  },
+  "todaysReward": "Récompense du jour",
+  "@todaysReward": {
+    "description": "Titre récompense quotidienne"
+  },
+  "comeBackTomorrow": "Revenez demain pour une nouvelle récompense",
+  "@comeBackTomorrow": {
+    "description": "Message si récompense déjà réclamée"
+  },
+  "questClaimed": "Réclamé",
+  "@questClaimed": {
+    "description": "Label quête déjà réclamée"
+  },
+  "maxPlantLevel": "Niveau max",
+  "@maxPlantLevel": {
+    "description": "Bouton upgrade plante niveau max"
+  },
+  "perfectStreak": "Série parfaite !",
+  "@perfectStreak": {
+    "description": "Badge série de connexion 7+ jours"
+  },
+  "keepDailyStreakTip": "Connectez-vous chaque jour pour maintenir votre série et obtenir des récompenses encore plus importantes !",
+  "@keepDailyStreakTip": {
+    "description": "Conseil série quotidienne"
+  },
+  "questPlayLevels": "Joueur assidu",
+  "@questPlayLevels": {
+    "description": "Nom quête jouer niveaux"
+  },
+  "questPlayLevelsDesc": "Jouez 10 niveaux",
+  "@questPlayLevelsDesc": {
+    "description": "Description quête jouer niveaux"
+  },
+  "questCollectCoins": "Collectionneur",
+  "@questCollectCoins": {
+    "description": "Nom quête collecter pièces"
+  },
+  "questCollectCoinsDesc": "Collectez 500 pièces",
+  "@questCollectCoinsDesc": {
+    "description": "Description quête collecter pièces"
+  },
+  "questUseBoosters": "Stratège",
+  "@questUseBoosters": {
+    "description": "Nom quête utiliser boosters"
+  },
+  "questUseBoostersDesc": "Utilisez 5 boosters",
+  "@questUseBoostersDesc": {
+    "description": "Description quête utiliser boosters"
+  },
+  "questCompleteWorld": "Explorateur",
+  "@questCompleteWorld": {
+    "description": "Nom quête terminer un monde"
+  },
+  "questCompleteWorldDesc": "Terminez un monde",
+  "@questCompleteWorldDesc": {
+    "description": "Description quête terminer un monde"
+  },
+  "questClaimSuccess": "Quête réclamée ! +{coins} pièces, +{gems} gemmes",
+  "@questClaimSuccess": {
+    "description": "Snackbar succès claim quête",
+    "placeholders": {
+      "coins": { "type": "int" },
+      "gems": { "type": "int" }
+    }
+  },
+  "dailyClaimSuccess": "Récompense réclamée ! +{coins} pièces, +{gems} gemmes",
+  "@dailyClaimSuccess": {
+    "description": "Snackbar succès claim daily",
+    "placeholders": {
+      "coins": { "type": "int" },
+      "gems": { "type": "int" }
+    }
+  },
+  "dayCount": "{count} jour",
+  "@dayCount": {
+    "description": "Compteur jours au singulier",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dayCountPlural": "{count} jours",
+  "@dayCountPlural": {
+    "description": "Compteur jours au pluriel",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "restorePurchases": "Restaurer les achats",
+  "@restorePurchases": {
+    "description": "Bouton restaurer les achats IAP"
+  },
+  "restorePurchasesSubtitle": "Restaurer sans pub et les achats précédents",
+  "@restorePurchasesSubtitle": {
+    "description": "Sous-titre restaurer achats"
+  },
+  "purchasesRestored": "Achats restaurés",
+  "@purchasesRestored": {
+    "description": "Succès restauration IAP"
+  },
+  "purchasesRestoreFailed": "Impossible de restaurer les achats",
+  "@purchasesRestoreFailed": {
+    "description": "Erreur restauration IAP"
+  },
+  "purchasesUnavailable": "Boutique indisponible sur cet appareil",
+  "@purchasesUnavailable": {
+    "description": "IAP non disponible"
   }
 }

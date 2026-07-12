@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:mind_bloom/models/tile.dart';
+import 'package:mind_bloom/models/special_combination.dart';
 import 'package:mind_bloom/utils/game_animations.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/providers/game_provider.dart';
@@ -267,7 +268,9 @@ class _AnimatedTileWidgetState extends State<AnimatedTileWidget>
                           borderRadius: BorderRadius.circular(8),
                           color: _getTileColor(),
                           boxShadow: _getTileShadows(),
-                          border: _getTileBorder(),
+                          border: widget.tile.hasPowerUp
+                              ? Border.all(color: AppColors.gold, width: 2.5)
+                              : _getTileBorder(),
                         ),
                         child: Stack(
                           children: [
@@ -275,6 +278,25 @@ class _AnimatedTileWidgetState extends State<AnimatedTileWidget>
                             Center(
                               child: _buildTileContent(),
                             ),
+
+                            // Badge power-up
+                            if (widget.tile.hasPowerUp)
+                              Positioned(
+                                right: 2,
+                                bottom: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.45),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Icon(
+                                    _powerUpIcon(widget.tile.powerUp!),
+                                    color: AppColors.gold,
+                                    size: widget.size * 0.28,
+                                  ),
+                                ),
+                              ),
 
                             // Effet de glow pour les matches
                             if (widget.isMatched ||
@@ -405,6 +427,19 @@ class _AnimatedTileWidgetState extends State<AnimatedTileWidget>
           color: Colors.white,
           size: widget.size * 0.5,
         );
+    }
+  }
+
+  IconData _powerUpIcon(PowerUpType type) {
+    switch (type) {
+      case PowerUpType.lineHorizontal:
+        return Icons.swap_horiz;
+      case PowerUpType.lineVertical:
+        return Icons.swap_vert;
+      case PowerUpType.crossBomb:
+        return Icons.add;
+      case PowerUpType.colorBomb:
+        return Icons.auto_awesome;
     }
   }
 

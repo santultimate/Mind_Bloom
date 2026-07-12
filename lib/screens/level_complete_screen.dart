@@ -9,6 +9,8 @@ import 'package:mind_bloom/providers/game_provider.dart';
 import 'package:mind_bloom/providers/level_provider.dart';
 import 'package:mind_bloom/providers/collection_provider.dart';
 import 'package:mind_bloom/providers/world_provider.dart';
+import 'package:mind_bloom/providers/rewards_provider.dart';
+import 'package:mind_bloom/providers/event_provider.dart';
 import 'package:mind_bloom/constants/admob_config.dart';
 import 'package:mind_bloom/widgets/banner_ad_widget.dart';
 import 'package:mind_bloom/widgets/rewarded_ad_button.dart';
@@ -17,6 +19,7 @@ import 'package:mind_bloom/screens/game_screen.dart';
 import 'package:mind_bloom/models/level.dart';
 import 'package:mind_bloom/models/world.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
+import 'package:mind_bloom/services/retention_tracker.dart';
 
 class LevelCompleteScreen extends StatefulWidget {
   final bool won;
@@ -43,6 +46,48 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
   late AnimationController _animationController;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
+  bool _retentionApplied = false;
+  Future<void>? _commitFuture;
+
+  Future<void> _applyWinRetention(int coinsEarned) async {
+    if (_retentionApplied || !widget.won) return;
+    _retentionApplied = true;
+
+    final rewardsProvider =
+        Provider.of<RewardsProvider>(context, listen: false);
+    final eventProvider = Provider.of<EventProvider>(context, listen: false);
+    final gameProvider = Provider.of<GameProvider>(context, listen: false);
+
+    await RetentionTracker.onLevelWon(
+      rewards: rewardsProvider,
+      events: eventProvider,
+      game: gameProvider,
+      levelId: widget.currentLevel.id,
+      stars: widget.stars,
+      score: widget.score,
+      coinsEarned: coinsEarned,
+    );
+  }
+
+  /// Commit immédiat à l'ouverture (évite perte si force-close avant Next/Home)
+  Future<void> _ensureProgressCommitted() {
+    return _commitFuture ??= _commitProgressOnOpen();
+  }
+
+  Future<void> _commitProgressOnOpen() async {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    if (widget.won) {
+      if (_retentionApplied) return;
+      final coinsEarned = await userProvider.completeLevel(
+        widget.currentLevel.id,
+        widget.stars,
+        widget.score,
+      );
+      await _applyWinRetention(coinsEarned);
+    } else {
+      await userProvider.updateStreak(false);
+    }
+  }
 
   @override
   void initState() {
@@ -71,24 +116,25 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
 
     _animationController.forward();
 
-    // Jouer le son de victoire
-    if (widget.won) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _ensureProgressCommitted();
+
+      if (!mounted) return;
+
+      if (widget.won) {
         final audioProvider =
             Provider.of<AudioProvider>(context, listen: false);
         audioProvider.playSfx('audio/sfx/level_complete.wav');
 
-        // Jouer le son d'étoiles gagnées
         if (widget.stars > 0) {
           Future.delayed(const Duration(milliseconds: 500), () {
-            audioProvider.playStarEarned();
+            if (mounted) audioProvider.playStarEarned();
           });
         }
 
-        // Afficher une publicité interstitielle après un délai
         _showInterstitialAdAfterDelay();
-      });
-    }
+      }
+    });
   }
 
   @override
@@ -759,36 +805,31 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     Navigator.of(context).pop(); // Fermer le dialog
 
     try {
-      // Afficher une pub récompensée
-      final rewarded = await adProvider.loadRewardedAd();
-      if (rewarded != null) {
-        await rewarded.show(
-          onUserEarnedReward: (ad, reward) async {
-            // L'utilisateur a regardé la pub, lui donner une vie
-            await userProvider.addLives(1);
+      final success = await adProvider.showRewardedAd(
+        rewardType: 'life',
+        onReward: () async {
+          await userProvider.addLives(1);
+          await adProvider.markRewardedAdWatched();
+          gameProvider.resetGame();
 
-            // 🔧 CORRECTION: Réinitialiser complètement le jeu avant de redémarrer
-            gameProvider.resetGame();
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => const GameScreen(),
+            ),
+          );
 
-            // Rejouer le niveau
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => const GameScreen(),
-              ),
-            );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.lifeEarned),
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        },
+      );
 
-            // Afficher un message de succès
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(l10n.lifeEarned),
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                duration: const Duration(seconds: 2),
-              ),
-            );
-          },
-        );
-      } else {
-        // Pas de pub disponible, afficher un message
+      if (!success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.noAdAvailable),
@@ -798,7 +839,7 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
         );
       }
     } catch (e) {
-      // Erreur lors du chargement de la pub
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(l10n.adError),
@@ -812,36 +853,15 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
   void _nextLevel() async {
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
-    final adProvider = Provider.of<AdProvider>(context, listen: false);
     final worldProvider = Provider.of<WorldProvider>(context, listen: false);
+    final gameProvider = Provider.of<GameProvider>(context, listen: false);
 
     audioProvider.playSfx('audio/sfx/button_click.wav');
 
-    // Sauvegarder la progression
-    await userProvider.completeLevel(
-      widget.currentLevel.id,
-      widget.stars,
-      widget.score,
-    );
+    await _ensureProgressCommitted();
 
-    // Mettre à jour la série
-    userProvider.updateStreak(true);
-
-    // Mettre à jour les collections
-    final gameProvider = Provider.of<GameProvider>(context, listen: false);
-
-    // Calculer le nombre de matches (approximation basée sur le score)
-    final estimatedMatches = (widget.score / 30).round();
-
-    gameProvider.updateCollectionProgress(
-      matches: estimatedMatches,
-      perfectLevel: widget.stars == 3 ? 1 : null,
-    );
-
-    // Vérifier si on doit afficher une pub interstitielle
-    if (adProvider.shouldShowInterstitialAd(widget.currentLevel.id)) {
-      await adProvider.showInterstitialAd();
-    }
+    // Interstitiel géré uniquement via _showInterstitialAdAfterDelay
+    // (évite double requête / match sans impression)
 
     if (mounted) {
       // ✅ UNIFIÉ: Vérifier si c'est le dernier niveau du jeu (niveau 100)
@@ -939,10 +959,12 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
       // 🔧 OPTIMISÉ: Afficher une pub uniquement si conditions favorables
       if (adProvider.shouldShowInterstitialAdOnLevelComplete(
         widget.currentLevel.id,
-        stars: widget.stars, // Pas de pub après 3 étoiles
-        won: widget.won, // Pas de pub après défaite
+        stars: widget.stars,
+        won: widget.won,
       )) {
-        await adProvider.showInterstitialAd();
+        await adProvider.showInterstitialAd(
+          levelForFrequency: widget.currentLevel.id,
+        );
       }
     }
   }
@@ -1019,13 +1041,17 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     }
   }
 
-  void _goToHome() {
+  void _goToHome() async {
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
     audioProvider.playSfx('audio/sfx/button_click.wav');
+
+    await _ensureProgressCommitted();
 
     // Relancer la musique de fond
     audioProvider.playBackgroundMusic();
 
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (context) => const HomeScreen(),
@@ -1045,6 +1071,11 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
     // Débloquer les objets rares liés à la completion de ce monde
     final newlyUnlockedPlants =
         await collectionProvider.onWorldCompleted(completedWorld.id);
+
+    // Quête quotidienne "terminer un monde"
+    final rewardsProvider =
+        Provider.of<RewardsProvider>(context, listen: false);
+    await RetentionTracker.onWorldCompleted(rewardsProvider);
 
     // Vérifier s'il y a un monde suivant à déverrouiller
     final nextWorldId = completedWorld.id + 1;

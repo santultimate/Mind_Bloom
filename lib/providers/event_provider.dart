@@ -8,6 +8,8 @@ class EventProvider extends ChangeNotifier {
   static const String _eventsDataKey = 'annual_events_data';
   static const String _currentYearKey = 'current_events_year';
   static const String _userProgressKey = 'user_event_progress';
+  static const String _eventsSchemaKey = 'events_schema_version';
+  static const int _eventsSchemaVersion = 2; // bump to refresh calendar dates
 
   Map<String, dynamic>? _annualEventsData;
   Map<String, dynamic> _userProgress = {};
@@ -31,13 +33,17 @@ class EventProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final year = prefs.getInt(_currentYearKey) ?? _currentYear;
       final eventsDataString = prefs.getString(_eventsDataKey);
+      final schema = prefs.getInt(_eventsSchemaKey) ?? 0;
 
-      if (eventsDataString != null && year == _currentYear) {
+      if (eventsDataString != null &&
+          year == _currentYear &&
+          schema == _eventsSchemaVersion) {
         _annualEventsData = json.decode(eventsDataString);
         _currentYear = year;
       } else {
-        // Générer de nouveaux événements pour l'année en cours
+        // Générer de nouveaux événements (année ou schéma calendrier)
         await _generateNewYearEvents();
+        await prefs.setInt(_eventsSchemaKey, _eventsSchemaVersion);
       }
     } catch (e) {
       // En cas d'erreur, générer de nouveaux événements

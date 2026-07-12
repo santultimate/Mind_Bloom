@@ -4,17 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:mind_bloom/providers/game_provider.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
 class LivesWidget extends StatefulWidget {
   final VoidCallback? onShuffle;
   final VoidCallback? onHint;
+  final VoidCallback? onExtraMoves;
 
   const LivesWidget({
     super.key,
     this.onShuffle,
     this.onHint,
+    this.onExtraMoves,
   });
 
   @override
@@ -186,12 +189,24 @@ class _LivesWidgetState extends State<LivesWidget>
                         ],
                       ),
                       child: InkWell(
-                        onTap: () {
-                          // ✅ Publicité récompensée implémentée via RewardedAdButton
-                          // Commenté pour la version de production
-                          // if (kDebugMode) {
-                          //   debugPrint('Bouton de vie gratuite tapé');
-                          // }
+                        onTap: () async {
+                          final adProvider =
+                              Provider.of<AdProvider>(context, listen: false);
+                          final success = await adProvider.showRewardedAd(
+                            onReward: () {
+                              userProvider.addLives(1);
+                              adProvider.markRewardedAdWatched();
+                            },
+                            rewardType: 'lives',
+                          );
+                          if (!success && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                    AppLocalizations.of(context)!.adError),
+                              ),
+                            );
+                          }
                         },
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -228,6 +243,7 @@ class _LivesWidgetState extends State<LivesWidget>
                       icon: Icons.refresh,
                       onTap: widget.onShuffle!,
                       shouldBlink: !hasValidMoves && gameProvider.canPlay,
+                      count: userProvider.boosterShuffle,
                     ),
 
                   if (widget.onShuffle != null && widget.onHint != null)
@@ -238,7 +254,17 @@ class _LivesWidgetState extends State<LivesWidget>
                     _buildActionButton(
                       icon: Icons.lightbulb,
                       onTap: widget.onHint!,
+                      count: userProvider.boosterHint,
                     ),
+
+                  if (widget.onExtraMoves != null) ...[
+                    const SizedBox(width: 8),
+                    _buildActionButton(
+                      icon: Icons.add_circle_outline,
+                      onTap: widget.onExtraMoves!,
+                      count: userProvider.boosterExtraMoves,
+                    ),
+                  ],
                 ],
               ),
             ],
@@ -252,30 +278,58 @@ class _LivesWidgetState extends State<LivesWidget>
     required IconData icon,
     required VoidCallback onTap,
     bool shouldBlink = false,
+    int count = 0,
   }) {
     Widget button = GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.2),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: AppColors.primary.withValues(alpha: 0.5),
-            width: 1,
-          ),
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.primary,
-          size: 18,
+      onTap: count > 0 ? onTap : null,
+      child: Opacity(
+        opacity: count > 0 ? 1.0 : 0.4,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.5),
+                  width: 1,
+                ),
+              ),
+              child: Icon(
+                icon,
+                color: AppColors.primary,
+                size: 18,
+              ),
+            ),
+            Positioned(
+              right: -4,
+              top: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: count > 0 ? AppColors.accent : Colors.grey,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
 
     // Appliquer l'animation de clignotement si nécessaire
-    if (shouldBlink) {
+    if (shouldBlink && count > 0) {
       return AnimatedBuilder(
         animation: _blinkAnimation,
         builder: (context, child) {

@@ -10,6 +10,7 @@ import 'package:mind_bloom/providers/collection_provider.dart';
 import 'package:mind_bloom/providers/game_progression_provider.dart';
 import 'package:mind_bloom/screens/shop_screen.dart';
 import 'package:mind_bloom/screens/game_screen.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
 import 'package:mind_bloom/widgets/level_card.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
@@ -299,13 +300,34 @@ class _WorldLevelsScreenState extends State<WorldLevelsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Pas de vies !'),
-        content: Text(
-            'Vous n\'avez plus de vies. Attendez qu\'elles se régénèrent ou achetez-en dans la boutique.'),
+        title: Text(l10n.noLives),
+        content: Text(l10n.noLivesMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text('Attendre'),
+            child: Text(l10n.wait),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              final adProvider =
+                  Provider.of<AdProvider>(context, listen: false);
+              final userProvider =
+                  Provider.of<UserProvider>(context, listen: false);
+              final success = await adProvider.showRewardedAd(
+                onReward: () {
+                  userProvider.addLives(1);
+                  adProvider.markRewardedAdWatched();
+                },
+                rewardType: 'lives',
+              );
+              if (!success && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.adError)),
+                );
+              }
+            },
+            child: Text(l10n.watchAd),
           ),
           ElevatedButton(
             onPressed: () {
@@ -316,7 +338,7 @@ class _WorldLevelsScreenState extends State<WorldLevelsScreen> {
                 ),
               );
             },
-            child: Text('Boutique'),
+            child: Text(l10n.shop),
           ),
         ],
       ),

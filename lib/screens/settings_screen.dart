@@ -4,6 +4,8 @@ import 'package:mind_bloom/providers/audio_provider.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
 import 'package:mind_bloom/providers/language_provider.dart';
 import 'package:mind_bloom/providers/theme_provider.dart';
+import 'package:mind_bloom/providers/iap_provider.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/screens/terms_of_service_screen.dart';
 import 'package:mind_bloom/screens/privacy_policy_screen.dart';
@@ -212,6 +214,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: l10n.restoreProgress,
                 icon: Icons.restore,
                 onTap: () => _restoreUserData(context),
+              ),
+              _buildButtonTile(
+                title: l10n.restorePurchases,
+                subtitle: l10n.restorePurchasesSubtitle,
+                icon: Icons.shopping_bag_outlined,
+                onTap: () => _restorePurchases(context),
               ),
               _buildButtonTile(
                 title: l10n.resetData,
@@ -434,18 +442,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showResetDataDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)!.reset_data),
-        content: const Text(
-          'Êtes-vous sûr de vouloir supprimer toutes vos données ? '
-          'Cette action est irréversible.',
-        ),
+        title: Text(l10n.reset_data),
+        content: Text(l10n.resetDataMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context)!.cancel),
+            child: Text(l10n.cancel),
           ),
           ElevatedButton(
             onPressed: () {
@@ -454,14 +460,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               userProvider.resetUserData();
               Navigator.of(context).pop();
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Données réinitialisées')),
+                SnackBar(content: Text(l10n.dataReset)),
               );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
             ),
-            child: Text(AppLocalizations.of(context)!.delete),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -469,14 +475,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _saveUserData(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
       await userProvider.saveUserData();
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Données sauvegardées avec succès'),
+          SnackBar(
+            content: Text(l10n.dataSaved),
             backgroundColor: Colors.green,
           ),
         );
@@ -485,7 +492,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de la sauvegarde: $e'),
+            content: Text('${l10n.saveError}: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -494,14 +501,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _restoreUserData(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     try {
       final userProvider = Provider.of<UserProvider>(context, listen: false);
       await userProvider.loadUserData();
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Données restaurées avec succès'),
+          SnackBar(
+            content: Text(l10n.dataRestored),
             backgroundColor: Colors.green,
           ),
         );
@@ -510,11 +518,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors de la restauration: $e'),
+            content: Text('${l10n.restoreError}: $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
+    }
+  }
+
+  Future<void> _restorePurchases(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final iap = Provider.of<IapProvider>(context, listen: false);
+
+    if (!iap.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.purchasesUnavailable)),
+      );
+      return;
+    }
+
+    try {
+      await iap.restorePurchases();
+      if (!context.mounted) return;
+      // Si remove-ads était déjà persisté via le stream onPurchaseSuccess
+      final adProvider = Provider.of<AdProvider>(context, listen: false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            adProvider.isAdFreePurchased
+                ? l10n.purchasesRestored
+                : l10n.purchasesRestored,
+          ),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.purchasesRestoreFailed),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 

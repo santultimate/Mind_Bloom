@@ -1,11 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/providers/audio_provider.dart';
 import 'package:mind_bloom/providers/event_provider.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
-// import 'package:mind_bloom/providers/collection_provider.dart';
+import 'package:mind_bloom/providers/collection_provider.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
 class EventsScreen extends StatefulWidget {
@@ -925,8 +924,8 @@ class _EventsScreenState extends State<EventsScreen> {
       Map<String, dynamic> event, EventProvider eventProvider) async {
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
-    // final collectionProvider =
-    //     Provider.of<CollectionProvider>(context, listen: false);
+    final collectionProvider =
+        Provider.of<CollectionProvider>(context, listen: false);
 
     final eventId = event['id'] as String;
     final challenges = event['challenges'] as List<dynamic>? ?? [];
@@ -975,11 +974,7 @@ class _EventsScreenState extends State<EventsScreen> {
       switch (type) {
         case 'plant':
           if (itemId != null) {
-            // 🌸 Débloquer la plante dans la collection
-            // CollectionProvider gère automatiquement le déverrouillage
-            if (kDebugMode) {
-              debugPrint('🌸 Plante débloquée: $itemId');
-            }
+            await collectionProvider.unlockPlantById(itemId);
           }
           break;
         case 'coins':

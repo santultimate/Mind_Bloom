@@ -18,8 +18,8 @@ import 'package:mind_bloom/providers/world_provider.dart';
 import 'package:mind_bloom/providers/level_provider.dart';
 import 'package:mind_bloom/providers/game_progression_provider.dart';
 import 'package:mind_bloom/providers/event_provider.dart';
+import 'package:mind_bloom/providers/iap_provider.dart';
 import 'package:mind_bloom/screens/splash_screen.dart';
-import 'package:mind_bloom/constants/app_theme.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 import 'package:mind_bloom/firebase_options.dart';
 
@@ -102,15 +102,16 @@ class MindBloomApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => WorldProvider()),
         ChangeNotifierProvider(create: (_) => LevelProvider()),
         ChangeNotifierProvider(create: (_) => GameProgressionProvider()),
-        ChangeNotifierProvider(create: (_) => EventProvider()), // 🔧 Restauré
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => IapProvider()),
       ],
       child: Consumer2<LanguageProvider, ThemeProvider>(
         builder: (context, languageProvider, themeProvider, child) {
           return MaterialApp(
             title: 'Mind Bloom',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
+            theme: themeProvider.lightTheme,
+            darkTheme: themeProvider.darkTheme,
             themeMode: themeProvider.themeMode,
             locale: languageProvider.currentLocale,
             localizationsDelegates: const [
@@ -236,6 +237,38 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
       userProvider.setGameProgressionProvider(gameProgressionProvider);
       userProvider.setCollectionProvider(collectionProvider);
       worldProvider.setGameProgressionProvider(gameProgressionProvider);
+
+      // Initialiser les récompenses quotidiennes / quêtes
+      final rewardsProvider =
+          Provider.of<RewardsProvider>(context, listen: false);
+      await rewardsProvider.initialize();
+
+      if (!mounted) return;
+
+      // Initialiser les achats in-app
+      final iapProvider = Provider.of<IapProvider>(context, listen: false);
+      final adProvider = Provider.of<AdProvider>(context, listen: false);
+      await iapProvider.initialize(
+        onPurchaseSuccess: (productId) async {
+          if (productId == IapProducts.removeAds) {
+            await adProvider.purchaseAdFree();
+          } else {
+            final gems = IapProducts.gemsForProduct(productId);
+            if (gems > 0) {
+              await userProvider.addGems(gems);
+            }
+          }
+        },
+      );
+
+      // Restauration silencieuse des non-consommables (remove-ads)
+      if (iapProvider.isAvailable && !adProvider.isAdFreePurchased) {
+        try {
+          await iapProvider.restorePurchases();
+        } catch (_) {
+          // Ignore — l'utilisateur pourra restaurer manuellement
+        }
+      }
 
       if (mounted) {
         setState(() {

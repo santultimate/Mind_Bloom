@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:mind_bloom/providers/game_provider.dart';
 import 'package:mind_bloom/providers/audio_provider.dart';
+import 'package:mind_bloom/providers/user_provider.dart';
+import 'package:mind_bloom/constants/app_colors.dart';
 
 import 'package:mind_bloom/models/tile.dart';
 import 'package:mind_bloom/widgets/animated_tile_widget.dart';
@@ -13,6 +15,8 @@ import 'package:mind_bloom/widgets/lives_widget.dart';
 import 'package:mind_bloom/widgets/banner_ad_widget.dart';
 import 'package:mind_bloom/screens/level_complete_screen.dart';
 import 'package:mind_bloom/screens/home_screen.dart';
+import 'package:mind_bloom/providers/rewards_provider.dart';
+import 'package:mind_bloom/services/retention_tracker.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
 
 class GameScreen extends StatefulWidget {
@@ -91,6 +95,7 @@ class _GameScreenState extends State<GameScreen> {
                 LivesWidget(
                   onShuffle: _shuffleBoard,
                   onHint: _showHint,
+                  onExtraMoves: _useExtraMoves,
                 ),
 
                 // Panneau des objectifs (compact et scrollable)
@@ -163,17 +168,44 @@ class _GameScreenState extends State<GameScreen> {
                                     final row = index ~/ level.gridSize;
                                     final col = index % level.gridSize;
                                     final tile = gameProvider.grid[row][col];
+                                    final hasJelly =
+                                        gameProvider.hasJellyAt(row, col);
+                                    final hasBlocker =
+                                        gameProvider.hasBlockerAt(row, col);
+
+                                    Widget cellBackground = Container(
+                                      decoration: BoxDecoration(
+                                        color: hasJelly
+                                            ? AppColors.tileDew
+                                                .withValues(alpha: 0.35)
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: hasBlocker
+                                            ? Border.all(
+                                                color: const Color(0xFF8D6E63),
+                                                width: 2.5,
+                                              )
+                                            : hasJelly
+                                                ? Border.all(
+                                                    color: AppColors.tileDew
+                                                        .withValues(alpha: 0.6),
+                                                    width: 1.5,
+                                                  )
+                                                : null,
+                                      ),
+                                      child: hasBlocker
+                                          ? const Icon(
+                                              Icons.spa,
+                                              size: 14,
+                                              color: Color(0xFF8D6E63),
+                                            )
+                                          : null,
+                                    );
 
                                     if (tile == null) {
-                                      return Container(
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .surfaceVariant,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      );
+                                      return cellBackground;
                                     }
 
                                     // Vérifier si cette tuile est en cours de permutation
@@ -189,29 +221,26 @@ class _GameScreenState extends State<GameScreen> {
 
                                     // Si la tuile est en cours de permutation, la masquer dans la grille
                                     if (isSwapping) {
-                                      return Container(
-                                        decoration: BoxDecoration(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .surfaceVariant,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                        ),
-                                      );
+                                      return cellBackground;
                                     }
 
                                     // 🔧 OPTIMISÉ: RepaintBoundary pour isoler chaque tuile
                                     return RepaintBoundary(
-                                      child: TileSelectionEffect(
-                                        isSelected: isSelected,
-                                        onTap: () => _onTileTap(tile),
-                                        child: AnimatedTileWidget(
-                                          key: ValueKey(tile
-                                              .id), // Key stable pour éviter les rebuilds
-                                          tile: tile,
-                                          size: finalTileSize,
-                                          isSelected: isSelected,
-                                        ),
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          cellBackground,
+                                          TileSelectionEffect(
+                                            isSelected: isSelected,
+                                            onTap: () => _onTileTap(tile),
+                                            child: AnimatedTileWidget(
+                                              key: ValueKey(tile.id),
+                                              tile: tile,
+                                              size: finalTileSize,
+                                              isSelected: isSelected,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     );
                                   },
@@ -271,12 +300,29 @@ class _GameScreenState extends State<GameScreen> {
 
   void _shuffleBoard() {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+
+    if (!userProvider.useBoosterShuffle()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.notEnoughCurrency(
+              AppLocalizations.of(context)!.shuffler)),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     gameProvider.shuffleBoard();
+    RetentionTracker.onBoosterUsed(
+      Provider.of<RewardsProvider>(context, listen: false),
+    );
   }
 
   void _showHint() {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
 
     // Vérifier s'il y a des mouvements possibles
     if (!gameProvider.hasValidMoves()) {
@@ -290,9 +336,51 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
 
+    if (!userProvider.useBoosterHint()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!
+              .notEnoughCurrency(AppLocalizations.of(context)!.hint)),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
     // Afficher l'indice visuel
     gameProvider.showHint();
     audioProvider.playHint();
+    RetentionTracker.onBoosterUsed(
+      Provider.of<RewardsProvider>(context, listen: false),
+    );
+  }
+
+  void _useExtraMoves() {
+    final gameProvider = Provider.of<GameProvider>(context, listen: false);
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+
+    if (!userProvider.useBoosterExtraMoves()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!
+              .notEnoughCurrency(AppLocalizations.of(context)!.bonusMoves)),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    gameProvider.addMoves(5);
+    RetentionTracker.onBoosterUsed(
+      Provider.of<RewardsProvider>(context, listen: false),
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('+5 ${AppLocalizations.of(context)!.bonusMoves}'),
+        backgroundColor: AppColors.success,
+        duration: const Duration(seconds: 1),
+      ),
+    );
   }
 
   void _showPauseDialog() {

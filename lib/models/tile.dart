@@ -1,3 +1,5 @@
+import 'package:mind_bloom/models/special_combination.dart';
+
 enum TileType {
   flower,
   leaf,
@@ -27,6 +29,9 @@ class Tile {
   bool isSpecial;
   bool isBlocked;
 
+  /// Power-up actif sur la tuile (bombe ligne, croix, couleur…)
+  PowerUpType? powerUp;
+
   Tile({
     required this.id,
     required this.type,
@@ -35,7 +40,10 @@ class Tile {
     this.state = TileState.normal,
     this.isSpecial = false,
     this.isBlocked = false,
+    this.powerUp,
   });
+
+  bool get hasPowerUp => powerUp != null;
 
   // Créer une tuile spéciale
   Tile.special({
@@ -43,6 +51,7 @@ class Tile {
     required this.type,
     required this.row,
     required this.col,
+    required PowerUpType this.powerUp,
   })  : state = TileState.special,
         isSpecial = true,
         isBlocked = false;
@@ -56,6 +65,8 @@ class Tile {
     TileState? state,
     bool? isSpecial,
     bool? isBlocked,
+    PowerUpType? powerUp,
+    bool clearPowerUp = false,
   }) {
     return Tile(
       id: id ?? this.id,
@@ -65,6 +76,7 @@ class Tile {
       state: state ?? this.state,
       isSpecial: isSpecial ?? this.isSpecial,
       isBlocked: isBlocked ?? this.isBlocked,
+      powerUp: clearPowerUp ? null : (powerUp ?? this.powerUp),
     );
   }
 
@@ -135,6 +147,6 @@ class Tile {
 
   @override
   String toString() {
-    return 'Tile(id: $id, type: $type, row: $row, col: $col, state: $state)';
+    return 'Tile(id: $id, type: $type, row: $row, col: $col, powerUp: $powerUp)';
   }
 }

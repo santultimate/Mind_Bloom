@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +34,14 @@ class AdProvider extends ChangeNotifier {
   DateTime? _lastInterstitialTime;
   static const Duration _minTimeBetweenInterstitials = Duration(minutes: 2);
 
+  // Cache pubs plein écran (évite load-au-show → meilleur show rate)
+  InterstitialAd? _cachedInterstitialAd;
+  RewardedAd? _cachedRewardedAd;
+  bool _isLoadingInterstitial = false;
+  bool _isLoadingRewarded = false;
+  bool _isShowingInterstitial = false;
+  bool _isShowingRewarded = false;
+
   // Constructeur avec initialisation automatique
   AdProvider() {
     initialize();
@@ -46,6 +56,8 @@ class AdProvider extends ChangeNotifier {
   int get totalAdsWatched => _totalAdsWatched;
   int get consecutiveRewardedAds => _consecutiveRewardedAds;
   bool get useBiddingAds => _useBiddingAds;
+  bool get isInterstitialReady => _cachedInterstitialAd != null;
+  bool get isRewardedReady => _cachedRewardedAd != null;
 
   // Initialisation
   Future<void> initialize() async {
@@ -65,20 +77,39 @@ class AdProvider extends ChangeNotifier {
       // ✅ Réactiver AdMob avec la configuration correcte pour mobile
       _adsEnabled = true;
       await _loadUserPreferences();
+
+      // Attendre le SDK AdMob avant preload (évite race avec main.dart)
+      try {
+        await MobileAds.instance.initialize();
+      } catch (_) {
+        // Déjà initialisé ou échec — on tente le preload quand même
+      }
+
       _isInitialized = true;
 
+      // Précharger pour afficher sans délai (show rate ↑)
+      if (_adsEnabled) {
+        preloadFullScreenAds();
+      }
+
       if (kDebugMode) {
-        // debugPrint('🚀 AdProvider initialized successfully (ads enabled)');
-        // debugPrint('📱 Platform: ${Platform.isAndroid ? 'Android' : 'iOS'}');
-        // debugPrint('🎯 Banner Ad Unit ID: $_bannerAdUnitId');
-        // debugPrint('🎯 Interstitial Ad Unit ID: $_interstitialAdUnitId');
-        // debugPrint('🎯 Rewarded Ad Unit ID: $_rewardedAdUnitId');
+        debugPrint('🚀 AdProvider initialized (ads enabled)');
+        debugPrint('🎯 Banner: $_bannerAdUnitId');
+        debugPrint('🎯 Interstitial: $_interstitialAdUnitId');
+        debugPrint('🎯 Rewarded: $_rewardedAdUnitId');
       }
     } catch (e) {
       if (kDebugMode) {
-        // debugPrint('Error initializing AdProvider: $e');
+        debugPrint('Error initializing AdProvider: $e');
       }
     }
+  }
+
+  /// Précharge interstitiel + rewarded (à appeler au démarrage et après dismiss).
+  void preloadFullScreenAds() {
+    if (!adsEnabled) return;
+    preloadInterstitialAd();
+    preloadRewardedAd();
   }
 
   // Charger les préférences utilisateur
@@ -86,6 +117,10 @@ class AdProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     _adsEnabled = prefs.getBool('ads_enabled') ?? true;
     _adFreePurchased = prefs.getInt('ad_free_purchased') ?? 0;
+    // Sans pub acheté → désactiver les pubs même si ads_enabled était true
+    if (_adFreePurchased == 1) {
+      _adsEnabled = false;
+    }
     _interstitialCounter = prefs.getInt('interstitial_counter') ?? 0;
     _lastAdShownLevel = prefs.getInt('last_ad_shown_level') ?? 0;
     _rewardedAdsWatched = prefs.getInt('rewarded_ads_watched') ?? 0;
@@ -97,6 +132,12 @@ class AdProvider extends ChangeNotifier {
     final lastRewardedAdTimeString = prefs.getString('last_rewarded_ad_time');
     if (lastRewardedAdTimeString != null) {
       _lastRewardedAdTime = DateTime.parse(lastRewardedAdTimeString);
+    }
+
+    final lastInterstitialTimeString =
+        prefs.getString('last_interstitial_time');
+    if (lastInterstitialTimeString != null) {
+      _lastInterstitialTime = DateTime.tryParse(lastInterstitialTimeString);
     }
   }
 
@@ -116,265 +157,313 @@ class AdProvider extends ChangeNotifier {
       await prefs.setString(
           'last_rewarded_ad_time', _lastRewardedAdTime!.toIso8601String());
     }
+    if (_lastInterstitialTime != null) {
+      await prefs.setString(
+          'last_interstitial_time', _lastInterstitialTime!.toIso8601String());
+    }
   }
 
-  // Créer une bannière publicitaire
-  BannerAd createBannerAd() {
+  // Créer une bannière (une seule instance à charger + afficher)
+  BannerAd createBannerAd({
+    VoidCallback? onLoaded,
+    void Function(LoadAdError error)? onFailed,
+    AdSize size = AdSize.banner,
+  }) {
     return BannerAd(
       adUnitId: _bannerAdUnitId,
-      size: AdSize.banner,
+      size: size,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (ad) {
+          onLoaded?.call();
           if (kDebugMode) {
-            debugPrint(
-                '✅ Banner ad loaded successfully - Unit ID: $_bannerAdUnitId');
+            debugPrint('✅ Banner loaded - $_bannerAdUnitId');
           }
         },
         onAdFailedToLoad: (ad, error) {
           if (kDebugMode) {
-            debugPrint(
-                '❌ Banner ad failed to load - Unit ID: $_bannerAdUnitId');
-            debugPrint('   Error code: ${error.code}');
-            debugPrint('   Error message: ${error.message}');
-            debugPrint('   Error domain: ${error.domain}');
+            debugPrint('❌ Banner failed - $_bannerAdUnitId: ${error.message}');
           }
           ad.dispose();
+          onFailed?.call(error);
         },
-        onAdOpened: (ad) {
-          if (kDebugMode) {
-            // debugPrint('Banner ad opened');
-          }
-        },
-        onAdClosed: (ad) {
-          if (kDebugMode) {
-            // debugPrint('Banner ad closed');
-          }
-        },
-        // 📊 eCPM: Enregistrer l'impression de la bannière
         onAdImpression: (ad) {
-          // Enregistrer l'impression (revenu sera ajouté via onPaidEvent si disponible)
           EcpmManager.recordImpression(AdType.banner);
         },
-        // 📊 eCPM: Enregistrer le revenu de la bannière
         onPaidEvent: (ad, valueMicros, precision, currencyCode) {
           final revenue = valueMicros / 1000000.0;
           EcpmManager.recordRevenue(AdType.banner, revenue);
           if (kDebugMode) {
-            debugPrint('💰 Banner ad revenue: \$${revenue.toStringAsFixed(4)}');
+            debugPrint('💰 Banner revenue: \$${revenue.toStringAsFixed(4)}');
           }
         },
       ),
     );
   }
 
-  // Charger une publicité interstitielle
-  Future<InterstitialAd?> loadInterstitialAd() async {
-    if (!adsEnabled) return null;
+  /// Précharge une interstitielle (sans l’afficher).
+  Future<void> preloadInterstitialAd() async {
+    if (!adsEnabled || _isLoadingInterstitial || _cachedInterstitialAd != null) {
+      return;
+    }
 
+    _isLoadingInterstitial = true;
     try {
-      InterstitialAd? interstitialAd;
       await InterstitialAd.load(
         adUnitId: _interstitialAdUnitId,
         request: const AdRequest(),
         adLoadCallback: InterstitialAdLoadCallback(
           onAdLoaded: (ad) {
-            interstitialAd = ad;
+            _cachedInterstitialAd = ad;
+            _isLoadingInterstitial = false;
             ad.onPaidEvent = (adEvent, valueMicros, precision, currencyCode) {
               final revenue = valueMicros / 1000000.0;
               EcpmManager.recordRevenue(AdType.interstitial, revenue);
               if (kDebugMode) {
                 debugPrint(
-                    '💰 Interstitial ad revenue: \$${revenue.toStringAsFixed(4)}');
+                    '💰 Interstitial revenue: \$${revenue.toStringAsFixed(4)}');
               }
             };
             if (kDebugMode) {
-              debugPrint(
-                  '✅ Interstitial ad loaded successfully - Unit ID: $_interstitialAdUnitId');
+              debugPrint('✅ Interstitial preloaded - $_interstitialAdUnitId');
             }
           },
           onAdFailedToLoad: (error) {
+            _cachedInterstitialAd = null;
+            _isLoadingInterstitial = false;
             if (kDebugMode) {
               debugPrint(
-                  '❌ Interstitial ad failed to load - Unit ID: $_interstitialAdUnitId');
-              // debugPrint('   Error code: ${error.code}');
-              // debugPrint('   Error message: ${error.message}');
-              // debugPrint('   Error domain: ${error.domain}');
+                  '❌ Interstitial preload failed - $_interstitialAdUnitId: ${error.message}');
             }
           },
         ),
       );
-      return interstitialAd;
     } catch (e) {
+      _isLoadingInterstitial = false;
       if (kDebugMode) {
-        // debugPrint('Error loading interstitial ad: $e');
+        debugPrint('Error preloading interstitial: $e');
       }
-      return null;
     }
   }
 
-  // Afficher une publicité interstitielle
-  Future<bool> showInterstitialAd() async {
-    if (!adsEnabled) return false;
+  /// @deprecated Préférer [preloadInterstitialAd] + [showInterstitialAd]
+  Future<InterstitialAd?> loadInterstitialAd() async {
+    if (_cachedInterstitialAd != null) return _cachedInterstitialAd;
+    await preloadInterstitialAd();
+    // Attendre brièvement le callback de load
+    for (var i = 0; i < 20 && _isLoadingInterstitial; i++) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    return _cachedInterstitialAd;
+  }
 
-    // Vérifier si on doit afficher une pub (tous les 3 niveaux)
-    if (_interstitialCounter < 3) {
-      _interstitialCounter++;
-      await _saveUserPreferences();
+  // Afficher une publicité interstitielle (depuis le cache si possible)
+  Future<bool> showInterstitialAd({int? levelForFrequency}) async {
+    if (!adsEnabled || _isShowingInterstitial) return false;
+
+    // Si pas encore prête, tenter un load (max ~2s) puis abandonner
+    if (_cachedInterstitialAd == null) {
+      await preloadInterstitialAd();
+      for (var i = 0; i < 20 && _isLoadingInterstitial; i++) {
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
+    }
+
+    final ad = _cachedInterstitialAd;
+    if (ad == null) {
+      if (kDebugMode) {
+        debugPrint('⏭️ Interstitial not ready — skip (évite match sans show)');
+      }
+      // Recharger pour la prochaine fois
+      preloadInterstitialAd();
       return false;
     }
 
-    final ad = await loadInterstitialAd();
-    if (ad == null) return false;
+    _cachedInterstitialAd = null;
+    _isShowingInterstitial = true;
 
-    bool adShown = false;
+    final shownCompleter = Completer<bool>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
-        adShown = true;
-        // 📊 eCPM: Enregistrer l'impression de l'interstitielle
         EcpmManager.recordImpression(AdType.interstitial);
+        if (levelForFrequency != null) {
+          _lastAdShownLevel = levelForFrequency;
+          _lastInterstitialTime = DateTime.now();
+          _saveUserPreferences();
+        }
+        if (!shownCompleter.isCompleted) shownCompleter.complete(true);
         if (kDebugMode) {
-          // debugPrint('Interstitial ad showed full screen content');
+          debugPrint('📺 Interstitial shown');
         }
       },
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
+        _isShowingInterstitial = false;
         _interstitialCounter = 0;
         _saveUserPreferences();
-        if (kDebugMode) {
-          // debugPrint('Interstitial ad dismissed');
-        }
+        preloadInterstitialAd();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
+        _isShowingInterstitial = false;
+        if (!shownCompleter.isCompleted) shownCompleter.complete(false);
+        preloadInterstitialAd();
         if (kDebugMode) {
-          // debugPrint('Interstitial ad failed to show: $error');
+          debugPrint('❌ Interstitial failed to show: $error');
         }
       },
     );
 
-    // 📊 eCPM: Note: Le revenu sera disponible via l'API AdMob Reporting
-    // Pour l'instant, on enregistre seulement l'impression
-    // Le revenu peut être ajouté manuellement via EcpmManager.recordImpression() avec revenue
+    try {
+      await ad.show();
+    } catch (e) {
+      _isShowingInterstitial = false;
+      ad.dispose();
+      preloadInterstitialAd();
+      if (kDebugMode) debugPrint('❌ Interstitial show error: $e');
+      return false;
+    }
 
-    await ad.show();
-    return adShown;
+    return shownCompleter.future.timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => true, // show() a démarré
+    );
   }
 
-  // Charger une publicité récompensée
-  Future<RewardedAd?> loadRewardedAd() async {
-    if (!adsEnabled) return null;
+  /// Précharge une rewarded.
+  Future<void> preloadRewardedAd() async {
+    if (!adsEnabled || _isLoadingRewarded || _cachedRewardedAd != null) {
+      return;
+    }
 
+    _isLoadingRewarded = true;
     try {
-      RewardedAd? rewardedAd;
       await RewardedAd.load(
         adUnitId: _rewardedAdUnitId,
         request: const AdRequest(),
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
-            rewardedAd = ad;
+            _cachedRewardedAd = ad;
+            _isLoadingRewarded = false;
             ad.onPaidEvent = (adEvent, valueMicros, precision, currencyCode) {
               final revenue = valueMicros / 1000000.0;
               EcpmManager.recordRevenue(AdType.rewarded, revenue);
               if (kDebugMode) {
                 debugPrint(
-                    '💰 Rewarded ad revenue: \$${revenue.toStringAsFixed(4)}');
+                    '💰 Rewarded revenue: \$${revenue.toStringAsFixed(4)}');
               }
             };
             if (kDebugMode) {
-              debugPrint(
-                  '✅ Rewarded ad loaded successfully - Unit ID: $_rewardedAdUnitId');
+              debugPrint('✅ Rewarded preloaded - $_rewardedAdUnitId');
             }
           },
           onAdFailedToLoad: (error) {
+            _cachedRewardedAd = null;
+            _isLoadingRewarded = false;
             if (kDebugMode) {
               debugPrint(
-                  '❌ Rewarded ad failed to load - Unit ID: $_rewardedAdUnitId');
-              // debugPrint('   Error code: ${error.code}');
-              // debugPrint('   Error message: ${error.message}');
-              // debugPrint('   Error domain: ${error.domain}');
+                  '❌ Rewarded preload failed - $_rewardedAdUnitId: ${error.message}');
             }
           },
         ),
       );
-      return rewardedAd;
     } catch (e) {
+      _isLoadingRewarded = false;
       if (kDebugMode) {
-        // debugPrint('Error loading rewarded ad: $e');
+        debugPrint('Error preloading rewarded: $e');
       }
-      return null;
     }
   }
 
-  // Afficher une publicité récompensée
+  /// @deprecated Préférer [preloadRewardedAd] + [showRewardedAd]
+  Future<RewardedAd?> loadRewardedAd() async {
+    if (_cachedRewardedAd != null) return _cachedRewardedAd;
+    await preloadRewardedAd();
+    for (var i = 0; i < 20 && _isLoadingRewarded; i++) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+    return _cachedRewardedAd;
+  }
+
+  // Afficher une publicité récompensée (depuis le cache)
   Future<bool> showRewardedAd({
     required Function() onReward,
     required String rewardType,
   }) async {
-    if (!adsEnabled) return false;
+    if (!adsEnabled || _isShowingRewarded) return false;
 
-    final ad = await loadRewardedAd();
-    if (ad == null) return false;
+    if (_cachedRewardedAd == null) {
+      await preloadRewardedAd();
+      for (var i = 0; i < 25 && _isLoadingRewarded; i++) {
+        await Future.delayed(const Duration(milliseconds: 100));
+      }
+    }
+
+    final ad = _cachedRewardedAd;
+    if (ad == null) {
+      if (kDebugMode) {
+        debugPrint('⏭️ Rewarded not ready — skip');
+      }
+      preloadRewardedAd();
+      return false;
+    }
+
+    _cachedRewardedAd = null;
+    _isShowingRewarded = true;
 
     bool rewardEarned = false;
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
-        // 📊 eCPM: Enregistrer l'impression de la publicité récompensée
         EcpmManager.recordImpression(AdType.rewarded);
-        if (kDebugMode) {
-          // debugPrint('Rewarded ad showed full screen content');
-        }
       },
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        if (kDebugMode) {
-          // debugPrint('Rewarded ad dismissed');
-        }
+        _isShowingRewarded = false;
+        preloadRewardedAd();
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
+        _isShowingRewarded = false;
+        preloadRewardedAd();
         if (kDebugMode) {
-          // debugPrint('Rewarded ad failed to show: $error');
+          debugPrint('❌ Rewarded failed to show: $error');
         }
       },
     );
 
-    // 📊 eCPM: Note: Le revenu sera disponible via l'API AdMob Reporting
-    // Pour l'instant, on enregistre seulement l'impression
-    // Le revenu peut être ajouté manuellement via EcpmManager.recordImpression() avec revenue
-
-    await ad.show(
-      onUserEarnedReward: (ad, reward) {
-        rewardEarned = true;
-        onReward();
-        if (kDebugMode) {
-          // debugPrint('User earned reward: ${reward.amount} ${reward.type}');
-        }
-      },
-    );
+    try {
+      await ad.show(
+        onUserEarnedReward: (ad, reward) {
+          rewardEarned = true;
+          onReward();
+        },
+      );
+    } catch (e) {
+      _isShowingRewarded = false;
+      ad.dispose();
+      preloadRewardedAd();
+      return false;
+    }
 
     return rewardEarned;
   }
 
   // Vérifier si on doit afficher une pub interstitielle
+  // ⚠️ Ne met PAS à jour _lastAdShownLevel ici — seulement après show réussi
   bool shouldShowInterstitialAd(int currentLevel) {
     if (!adsEnabled) return false;
+    if (_isShowingInterstitial) return false;
 
-    // Afficher une pub selon la fréquence configurée
-    if (currentLevel >
-        _lastAdShownLevel + (AdMobConfig.interstitialFrequency - 1)) {
-      _lastAdShownLevel = currentLevel;
-      _saveUserPreferences();
-      return true;
-    }
-
-    return false;
+    return currentLevel >
+        _lastAdShownLevel + (AdMobConfig.interstitialFrequency - 1);
   }
 
   // 🔧 OPTIMISÉ: Affichage des pubs interstitielles moins intrusif
+  // ⚠️ Ne met PAS à jour la fréquence ici — seulement après impression réelle
   bool shouldShowInterstitialAdOnLevelComplete(int currentLevel,
       {int stars = 0, bool won = true}) {
     if (!adsEnabled) return false;
+    if (_isShowingInterstitial) return false;
 
     // ✅ JAMAIS de pub après une DÉFAITE - Le joueur est déjà frustré
     if (!won) {
@@ -385,15 +474,18 @@ class AdProvider extends ChangeNotifier {
       }
       return false;
     } else {
-      _consecutiveLosses = 0; // Reset le compteur de défaites
+      _consecutiveLosses = 0;
     }
 
-    // ✅ Ne JAMAIS afficher de pub après une victoire parfaite (3 étoiles)
+    // ✅ 3★ : pas de pub sauf si assez de niveaux se sont écoulés
     if (stars == 3) {
-      if (kDebugMode) {
-        debugPrint('🌟 Pas de pub après 3 étoiles - Récompenser le joueur !');
+      final levelsSinceLastAd = currentLevel - _lastAdShownLevel;
+      if (levelsSinceLastAd < AdMobConfig.interstitialFrequency * 2) {
+        if (kDebugMode) {
+          debugPrint('🌟 Pas de pub après 3★ (fréquence non atteinte)');
+        }
+        return false;
       }
-      return false;
     }
 
     // ✅ Ne JAMAIS afficher de pub sur les niveaux Boss (multiples de 10)
@@ -404,7 +496,7 @@ class AdProvider extends ChangeNotifier {
       return false;
     }
 
-    // ✅ Respecter un cooldown minimum de 2 minutes entre les pubs
+    // ✅ Cooldown minimum entre les pubs
     if (_lastInterstitialTime != null) {
       final timeSinceLastAd = DateTime.now().difference(_lastInterstitialTime!);
       if (timeSinceLastAd < _minTimeBetweenInterstitials) {
@@ -417,14 +509,10 @@ class AdProvider extends ChangeNotifier {
       }
     }
 
-    // ✅ Afficher une pub tous les 5 niveaux seulement (au lieu de 2)
     final levelsSinceLastAd = currentLevel - _lastAdShownLevel;
     if (levelsSinceLastAd >= AdMobConfig.interstitialFrequency) {
-      _lastAdShownLevel = currentLevel;
-      _lastInterstitialTime = DateTime.now(); // Marquer le temps de la pub
-      _saveUserPreferences();
       if (kDebugMode) {
-        debugPrint('📺 Pub interstitielle affichée (niveau $currentLevel)');
+        debugPrint('📺 Interstitial éligible (niveau $currentLevel)');
       }
       return true;
     }
@@ -444,8 +532,22 @@ class AdProvider extends ChangeNotifier {
   // Activer/désactiver les publicités
   Future<void> setAdsEnabled(bool enabled) async {
     _adsEnabled = enabled;
+    if (!enabled) {
+      _disposeCachedAds();
+    } else {
+      preloadFullScreenAds();
+    }
     await _saveUserPreferences();
     notifyListeners();
+  }
+
+  void _disposeCachedAds() {
+    _cachedInterstitialAd?.dispose();
+    _cachedInterstitialAd = null;
+    _cachedRewardedAd?.dispose();
+    _cachedRewardedAd = null;
+    _isLoadingInterstitial = false;
+    _isLoadingRewarded = false;
   }
 
   // Activer/désactiver l'utilisation des blocs d'annonces en enchère
@@ -456,9 +558,14 @@ class AdProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Indique si l'achat "sans publicité" est déjà actif
+  bool get isAdFreePurchased => _adFreePurchased == 1;
+
   // Marquer l'achat "Sans publicité"
   Future<void> purchaseAdFree() async {
     _adFreePurchased = 1;
+    _adsEnabled = false;
+    _disposeCachedAds();
     await _saveUserPreferences();
     notifyListeners();
   }

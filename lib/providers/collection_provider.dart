@@ -593,14 +593,57 @@ class CollectionProvider extends ChangeNotifier {
     }
   }
 
-  // Améliorer une plante
-  Future<void> upgradePlant(String plantId) async {
-    if (_plantLevels.containsKey(plantId)) {
-      _plantLevels[plantId] = (_plantLevels[plantId] ?? 1) + 1;
-      _updatePlantStatus();
-      await _saveProgress();
-      notifyListeners();
+  // Améliorer une plante (coût pièces = 100 + level*75, max niveau 5)
+  static const int maxPlantLevel = 5;
+
+  int getUpgradeCost(String plantId) {
+    final level = _plantLevels[plantId] ?? 0;
+    if (level <= 0) return 0;
+    return 100 + (level * 75);
+  }
+
+  bool canUpgradePlant(String plantId) {
+    final level = _plantLevels[plantId] ?? 0;
+    return level > 0 && level < maxPlantLevel;
+  }
+
+  Future<bool> upgradePlant(String plantId) async {
+    if (!canUpgradePlant(plantId)) return false;
+    _plantLevels[plantId] = (_plantLevels[plantId] ?? 1) + 1;
+    _updatePlantStatus();
+    await _saveProgress();
+    notifyListeners();
+    return true;
+  }
+
+  /// Débloque une plante par id (récompenses events, etc.)
+  Future<bool> unlockPlantById(String plantId) async {
+    final index = _plants.indexWhere((p) => p.id == plantId);
+    if (index < 0) return false;
+
+    final plant = _plants[index];
+    if (plant.isUnlocked || (_plantLevels[plantId] ?? 0) > 0) {
+      return false; // déjà débloquée
     }
+
+    _plantLevels[plantId] = 1;
+    _plants[index] = Plant(
+      id: plant.id,
+      nameKey: plant.nameKey,
+      descriptionKey: plant.descriptionKey,
+      rarity: plant.rarity,
+      bonuses: plant.bonuses,
+      isUnlocked: true,
+      level: 1,
+      imagePath: plant.imagePath,
+      unlockCondition: plant.unlockCondition,
+    );
+    await _saveProgress();
+    notifyListeners();
+    if (kDebugMode) {
+      debugPrint('🌸 [CollectionProvider] Plante débloquée: $plantId');
+    }
+    return true;
   }
 
   // Obtenir les bonus actifs de toutes les plantes

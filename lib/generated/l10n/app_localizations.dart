@@ -3991,6 +3991,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An orchid that blooms under the moon'**
   String get plant_orchidee_lunaire_description;
+
+  /// Daily quests section title
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Quests'**
+  String get dailyQuests;
+
+  /// Today's daily reward title
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s reward'**
+  String get todaysReward;
+
+  /// Message when daily reward already claimed
+  ///
+  /// In en, this message translates to:
+  /// **'Come back tomorrow for a new reward'**
+  String get comeBackTomorrow;
+
+  /// Quest reward already claimed label
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get questClaimed;
+
+  /// Plant upgrade max level button
+  ///
+  /// In en, this message translates to:
+  /// **'Max level'**
+  String get maxPlantLevel;
+
+  /// 7+ day login streak badge
+  ///
+  /// In en, this message translates to:
+  /// **'Perfect streak!'**
+  String get perfectStreak;
+
+  /// Daily streak tip text
+  ///
+  /// In en, this message translates to:
+  /// **'Log in every day to keep your streak and earn even better rewards!'**
+  String get keepDailyStreakTip;
+
+  /// Quest name play levels
+  ///
+  /// In en, this message translates to:
+  /// **'Dedicated Player'**
+  String get questPlayLevels;
+
+  /// Quest description play levels
+  ///
+  /// In en, this message translates to:
+  /// **'Play 10 levels'**
+  String get questPlayLevelsDesc;
+
+  /// Quest name collect coins
+  ///
+  /// In en, this message translates to:
+  /// **'Collector'**
+  String get questCollectCoins;
+
+  /// Quest description collect coins
+  ///
+  /// In en, this message translates to:
+  /// **'Collect 500 coins'**
+  String get questCollectCoinsDesc;
+
+  /// Quest name use boosters
+  ///
+  /// In en, this message translates to:
+  /// **'Strategist'**
+  String get questUseBoosters;
+
+  /// Quest description use boosters
+  ///
+  /// In en, this message translates to:
+  /// **'Use 5 boosters'**
+  String get questUseBoostersDesc;
+
+  /// Quest name complete world
+  ///
+  /// In en, this message translates to:
+  /// **'Explorer'**
+  String get questCompleteWorld;
+
+  /// Quest description complete world
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a world'**
+  String get questCompleteWorldDesc;
+
+  /// Quest claim success snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Quest claimed! +{coins} coins, +{gems} gems'**
+  String questClaimSuccess(int coins, int gems);
+
+  /// Daily reward claim success snackbar
+  ///
+  /// In en, this message translates to:
+  /// **'Reward claimed! +{coins} coins, +{gems} gems'**
+  String dailyClaimSuccess(int coins, int gems);
+
+  /// Singular day count for streak
+  ///
+  /// In en, this message translates to:
+  /// **'{count} day'**
+  String dayCount(int count);
+
+  /// Plural day count for streak
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days'**
+  String dayCountPlural(int count);
+
+  /// Button to restore IAP purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get restorePurchases;
+
+  /// Subtitle for restore purchases
+  ///
+  /// In en, this message translates to:
+  /// **'Restore remove-ads and previous store purchases'**
+  String get restorePurchasesSubtitle;
+
+  /// Success after restoring IAP
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored'**
+  String get purchasesRestored;
+
+  /// Error restoring IAP
+  ///
+  /// In en, this message translates to:
+  /// **'Could not restore purchases'**
+  String get purchasesRestoreFailed;
+
+  /// IAP not available
+  ///
+  /// In en, this message translates to:
+  /// **'Store unavailable on this device'**
+  String get purchasesUnavailable;
 }
 
 class _AppLocalizationsDelegate

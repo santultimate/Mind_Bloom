@@ -27,64 +27,60 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
-    _loadBannerAd();
+    // Après le premier frame pour avoir un MediaQuery fiable (adaptive)
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadBannerAd());
   }
 
-  void _loadBannerAd() {
+  Future<void> _loadBannerAd() async {
+    if (!mounted) return;
+
     final adProvider = Provider.of<AdProvider>(context, listen: false);
 
-    // Vérifier si les pubs sont activées
     if (!adProvider.adsEnabled) {
-      setState(() {
-        _isAdFailed = true;
-      });
+      setState(() => _isAdFailed = true);
       return;
     }
 
-    // Créer la bannière avec un listener personnalisé pour mettre à jour l'état
-    // Utiliser directement l'ID depuis le provider
-    final bannerAdFromProvider = adProvider.createBannerAd();
-    _bannerAd = BannerAd(
-      adUnitId: bannerAdFromProvider.adUnitId,
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (mounted) {
-            setState(() {
-              _isAdLoaded = true;
-              _isAdFailed = false;
-            });
-          }
-        },
-        onAdFailedToLoad: (ad, error) {
-          if (mounted) {
-            setState(() {
-              _isAdFailed = true;
-              _isAdLoaded = false;
-            });
-          }
-          ad.dispose();
-        },
-        onAdOpened: (ad) {},
-        onAdClosed: (ad) {},
-        onAdImpression: (ad) {
-          // L'impression est gérée dans le provider
-        },
-        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
-          // Le revenu est géré dans le provider
-        },
-      ),
+    // Une seule bannière : load → show (pas de create/dispose fantôme)
+    AdSize size = AdSize.banner;
+    try {
+      final width = MediaQuery.sizeOf(context).width.truncate();
+      final adaptive = await AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
+        width,
+      );
+      if (adaptive != null) size = adaptive;
+    } catch (_) {
+      // Fallback AdSize.banner
+    }
+
+    if (!mounted) return;
+
+    _bannerAd = adProvider.createBannerAd(
+      size: size,
+      onLoaded: () {
+        if (mounted) {
+          setState(() {
+            _isAdLoaded = true;
+            _isAdFailed = false;
+          });
+        }
+      },
+      onFailed: (_) {
+        if (mounted) {
+          setState(() {
+            _isAdFailed = true;
+            _isAdLoaded = false;
+          });
+        }
+      },
     );
-    
-    // Disposer de la bannière créée par le provider (on en crée une nouvelle)
-    bannerAdFromProvider.dispose();
-    _bannerAd?.load();
+    await _bannerAd?.load();
   }
 
   @override
   void dispose() {
     _bannerAd?.dispose();
+    _bannerAd = null;
     super.dispose();
   }
 
@@ -92,33 +88,27 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   Widget build(BuildContext context) {
     return Consumer<AdProvider>(
       builder: (context, adProvider, child) {
-        // Si les pubs sont désactivées, ne pas afficher le widget
         if (!adProvider.adsEnabled) {
           return const SizedBox.shrink();
         }
 
-        // Si la pub a échoué, afficher un placeholder discret
         if (_isAdFailed) {
           return _buildPlaceholder();
         }
 
-        // Si la pub n'est pas encore chargée, afficher un placeholder
         if (!_isAdLoaded || _bannerAd == null) {
           return _buildLoadingPlaceholder();
         }
 
-        // Afficher la bannière publicitaire
+        final adHeight = _bannerAd!.size.height.toDouble();
         return Container(
           width: double.infinity,
-          height: widget.height ?? 50,
+          height: widget.height ?? adHeight,
           margin: widget.margin ?? const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey[300]!),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: _bannerAd!.size.width.toDouble(),
+            height: adHeight,
             child: AdWidget(ad: _bannerAd!),
           ),
         );
@@ -127,48 +117,17 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   Widget _buildLoadingPlaceholder() {
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: widget.height ?? 50,
-      margin: widget.margin ?? const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
-      ),
-      child: const Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            valueColor: AlwaysStoppedAnimation<Color>(Colors.grey),
-          ),
-        ),
-      ),
+      // Pas de placeholder décoratif : évite de « réserver » sans impression
     );
   }
 
   Widget _buildPlaceholder() {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      height: widget.height ?? 50,
-      margin: widget.margin ?? const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.grey[50],
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
-      ),
-      child: Center(
-        child: Text(
-          'Publicité',
-          style: TextStyle(
-            color: Colors.grey[400],
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ),
+      height: 0,
     );
   }
 }

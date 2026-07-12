@@ -118,6 +118,9 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
   }
 
   void _giveReward(UserProvider userProvider, AudioProvider audioProvider) {
+    final adProvider = Provider.of<AdProvider>(context, listen: false);
+    adProvider.markRewardedAdWatched();
+
     switch (widget.rewardType) {
       case 'lives':
         userProvider.addLives(widget.rewardAmount);
@@ -132,7 +135,8 @@ class _RewardedAdButtonState extends State<RewardedAdButton> {
         audioProvider.playSfx('audio/sfx/gem_collect.wav');
         break;
       case 'booster':
-        // Booster added to inventory successfully
+        userProvider.addBoosterShuffle();
+        userProvider.addBoosterHint();
         audioProvider.playSfx('audio/sfx/power_up.wav');
         break;
     }

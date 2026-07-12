@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
 import 'package:mind_bloom/providers/audio_provider.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
+import 'package:mind_bloom/providers/theme_provider.dart';
+import 'package:mind_bloom/providers/iap_provider.dart';
 import 'package:mind_bloom/widgets/banner_ad_widget.dart';
 import 'package:mind_bloom/widgets/rewarded_ad_button.dart';
 import 'package:mind_bloom/generated/l10n/app_localizations.dart';
@@ -33,7 +36,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'lives_refill',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 150, // 25 → 150 (x6)
+        price: 450,
         currency: Currency.coins,
         icon: Icons.favorite,
         color: AppColors.error,
@@ -44,7 +47,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'lives_3',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 80, // 15 → 80 (x5.3)
+        price: 250,
         currency: Currency.coins,
         icon: Icons.favorite,
         color: AppColors.error,
@@ -206,7 +209,7 @@ class _ShopScreenState extends State<ShopScreen> {
         id: 'remove_ads',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 600, // 150 → 600 (x4)
+        price: 1500,
         currency: Currency.gems,
         icon: Icons.block,
         color: AppColors.primary,
@@ -214,12 +217,54 @@ class _ShopScreenState extends State<ShopScreen> {
         isPopular: true,
       ),
       ShopItem(
+        id: 'iap_remove_ads',
+        title: '',
+        description: '',
+        price: 0,
+        currency: Currency.realMoney,
+        icon: Icons.block,
+        color: AppColors.accent,
+        category: ShopCategory.premium,
+        isPopular: true,
+      ),
+      ShopItem(
+        id: 'iap_gems_100',
+        title: '',
+        description: '',
+        price: 0,
+        currency: Currency.realMoney,
+        icon: Icons.diamond,
+        color: AppColors.gems,
+        category: ShopCategory.premium,
+      ),
+      ShopItem(
+        id: 'iap_gems_500',
+        title: '',
+        description: '',
+        price: 0,
+        currency: Currency.realMoney,
+        icon: Icons.diamond,
+        color: AppColors.secondary,
+        category: ShopCategory.premium,
+      ),
+      ShopItem(
+        id: 'iap_gems_1200',
+        title: '',
+        description: '',
+        price: 0,
+        currency: Currency.realMoney,
+        icon: Icons.diamond,
+        color: AppColors.gold,
+        category: ShopCategory.premium,
+        isPopular: true,
+      ),
+      ShopItem(
         id: 'premium_pack',
         title: '', // Sera rempli dynamiquement
         description: '', // Sera rempli dynamiquement
-        price: 300,
+        price: 900,
         currency: Currency.gems,
-        icon: Icons.diamond,
+        icon: Icons.star,
         color: AppColors.gold,
         category: ShopCategory.premium,
       ),
@@ -369,6 +414,12 @@ class _ShopScreenState extends State<ShopScreen> {
                 const CoinsRewardedAdButton(),
                 const SizedBox(height: 8),
                 const GemsRewardedAdButton(),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _restorePurchases,
+                  icon: const Icon(Icons.restore),
+                  label: Text(AppLocalizations.of(context)!.restorePurchases),
+                ),
               ],
             ),
           ),
@@ -523,7 +574,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    item.price.toString(),
+                    _formatPrice(item),
                     style: TextStyle(
                       color: _getCurrencyColor(item.currency),
                       fontWeight: FontWeight.bold,
@@ -538,7 +589,9 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: ElevatedButton(
                   onPressed: () => _purchaseItem(item),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: item.currency == Currency.realMoney
+                        ? AppColors.accent
+                        : AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     shape: RoundedRectangleBorder(
@@ -561,12 +614,53 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
+  String _formatPrice(ShopItem item) {
+    if (item.currency != Currency.realMoney) {
+      return item.price.toString();
+    }
+    final iap = Provider.of<IapProvider>(context, listen: false);
+    final productId = _iapProductIdForItem(item.id);
+    if (productId != null) {
+      final product = iap.product(productId);
+      if (product != null) return product.price;
+    }
+    switch (item.id) {
+      case 'iap_remove_ads':
+        return '€2.99';
+      case 'iap_gems_100':
+        return '€0.99';
+      case 'iap_gems_500':
+        return '€3.99';
+      case 'iap_gems_1200':
+        return '€7.99';
+      default:
+        return '—';
+    }
+  }
+
+  String? _iapProductIdForItem(String itemId) {
+    switch (itemId) {
+      case 'iap_remove_ads':
+        return IapProducts.removeAds;
+      case 'iap_gems_100':
+        return IapProducts.gems100;
+      case 'iap_gems_500':
+        return IapProducts.gems500;
+      case 'iap_gems_1200':
+        return IapProducts.gems1200;
+      default:
+        return null;
+    }
+  }
+
   IconData _getCurrencyIcon(Currency currency) {
     switch (currency) {
       case Currency.coins:
         return Icons.monetization_on;
       case Currency.gems:
         return Icons.diamond;
+      case Currency.realMoney:
+        return Icons.payment;
     }
   }
 
@@ -576,6 +670,8 @@ class _ShopScreenState extends State<ShopScreen> {
         return AppColors.coins;
       case Currency.gems:
         return AppColors.gold;
+      case Currency.realMoney:
+        return AppColors.accent;
     }
   }
 
@@ -598,9 +694,101 @@ class _ShopScreenState extends State<ShopScreen> {
     }
   }
 
-  void _purchaseItem(ShopItem item) {
+  Future<void> _restorePurchases() async {
+    final l10n = AppLocalizations.of(context)!;
+    final iap = Provider.of<IapProvider>(context, listen: false);
+
+    if (!iap.isAvailable) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.purchasesUnavailable)),
+      );
+      return;
+    }
+
+    try {
+      await iap.restorePurchases();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.purchasesRestored),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.purchasesRestoreFailed),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _purchaseItem(ShopItem item) async {
     final userProvider = Provider.of<UserProvider>(context, listen: false);
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
+    final adProvider = Provider.of<AdProvider>(context, listen: false);
+    final themeProvider = Provider.of<ThemeProvider>(context, listen: false);
+    final iapProvider = Provider.of<IapProvider>(context, listen: false);
+
+    // Éviter le double achat "sans pubs"
+    if ((item.id == 'remove_ads' || item.id == 'iap_remove_ads') &&
+        adProvider.isAdFreePurchased) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!
+              .purchaseSuccess(_getItemTitle(item.id))),
+          backgroundColor: AppColors.info,
+        ),
+      );
+      return;
+    }
+
+    // Achats in-app (argent réel)
+    if (item.currency == Currency.realMoney) {
+      final productId = _iapProductIdForItem(item.id);
+      if (productId == null) return;
+
+      audioProvider.playSfx('audio/sfx/button_click.wav');
+      final result = await iapProvider.buy(productId);
+
+      if (!mounted) return;
+
+      switch (result) {
+        case IapPurchaseResult.pending:
+        case IapPurchaseResult.success:
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!
+                  .purchaseSuccess(_getItemTitle(item.id))),
+              backgroundColor: AppColors.success,
+            ),
+          );
+          break;
+        case IapPurchaseResult.unavailable:
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                iapProvider.lastError ??
+                    'Store unavailable — configure products in Play Console / App Store Connect',
+              ),
+              backgroundColor: AppColors.warning,
+            ),
+          );
+          break;
+        case IapPurchaseResult.error:
+        case IapPurchaseResult.canceled:
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(iapProvider.lastError ?? 'Purchase canceled'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+          break;
+      }
+      return;
+    }
 
     // Vérifier si l'utilisateur a assez de monnaie
     bool canAfford = false;
@@ -634,18 +822,23 @@ class _ShopScreenState extends State<ShopScreen> {
     }
 
     // Appliquer l'effet de l'achat
-    _applyPurchaseEffect(item, userProvider);
+    _applyPurchaseEffect(item, userProvider, adProvider, themeProvider);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:
-            Text(AppLocalizations.of(context)!.purchaseSuccess(item.title)),
+        content: Text(AppLocalizations.of(context)!
+            .purchaseSuccess(_getItemTitle(item.id))),
         backgroundColor: AppColors.success,
       ),
     );
   }
 
-  void _applyPurchaseEffect(ShopItem item, UserProvider userProvider) {
+  void _applyPurchaseEffect(
+    ShopItem item,
+    UserProvider userProvider,
+    AdProvider adProvider,
+    ThemeProvider themeProvider,
+  ) {
     switch (item.id) {
       // Vies
       case 'lives_refill':
@@ -662,7 +855,7 @@ class _ShopScreenState extends State<ShopScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${AppLocalizations.of(context)!.purchaseSuccess(item.title)} - ${AppLocalizations.of(context)!.livesLimitedToMax(actualLivesAdded, userProvider.maxLives)}',
+                '${AppLocalizations.of(context)!.purchaseSuccess(_getItemTitle(item.id))} - ${AppLocalizations.of(context)!.livesLimitedToMax(actualLivesAdded, userProvider.maxLives)}',
               ),
               backgroundColor: AppColors.warning,
               duration: const Duration(seconds: 3),
@@ -687,16 +880,16 @@ class _ShopScreenState extends State<ShopScreen> {
 
       // Boosters
       case 'booster_shuffle':
-        // Booster added to inventory successfully
+        userProvider.addBoosterShuffle();
         break;
       case 'booster_hint':
-        // Booster added to inventory successfully
+        userProvider.addBoosterHint();
         break;
       case 'booster_extra_moves':
-        // Booster added to inventory successfully
+        userProvider.addBoosterExtraMoves();
         break;
       case 'booster_score_multiplier':
-        // Booster added to inventory successfully
+        userProvider.addScoreMultiplierLevels(amount: 3);
         break;
 
       // Progression
@@ -704,30 +897,36 @@ class _ShopScreenState extends State<ShopScreen> {
         userProvider.addExperience(100);
         break;
       case 'level_skip':
-        // Next level unlocked successfully
+        userProvider.skipNextLevel();
         break;
       case 'unlock_all_levels':
-        // All levels unlocked successfully
+        userProvider.unlockAllLevels();
         break;
 
       // Cosmétiques
       case 'theme_pack_nature':
-        // Nature theme applied successfully
+        themeProvider.unlockColorPack('nature');
+        themeProvider.setColorPack('nature');
         break;
       case 'theme_pack_ocean':
-        // Ocean theme applied successfully
+        themeProvider.unlockColorPack('ocean');
+        themeProvider.setColorPack('ocean');
         break;
       case 'avatar_frame_gold':
-        // Golden frame applied successfully
+        userProvider.unlockGoldAvatarFrame();
         break;
 
       // Premium
       case 'remove_ads':
-        // Ads removed successfully
+        adProvider.purchaseAdFree();
         break;
       case 'premium_pack':
         userProvider.addGems(100);
-        // All premium benefits applied successfully
+        // Remove ads volontairement exclus → protège le LTV AdMob
+        userProvider.addBoosterShuffle(amount: 3);
+        userProvider.addBoosterHint(amount: 3);
+        userProvider.addBoosterExtraMoves(amount: 2);
+        userProvider.refillLives();
         break;
     }
   }
@@ -770,6 +969,14 @@ class _ShopScreenState extends State<ShopScreen> {
         return l10n.goldFrame;
       case 'remove_ads':
         return l10n.removeAds;
+      case 'iap_remove_ads':
+        return '${l10n.removeAds} (IAP)';
+      case 'iap_gems_100':
+        return '100 ${l10n.gems}';
+      case 'iap_gems_500':
+        return '500 ${l10n.gems}';
+      case 'iap_gems_1200':
+        return '1200 ${l10n.gems}';
       case 'premium_pack':
         return l10n.premiumPack;
       default:
@@ -814,6 +1021,14 @@ class _ShopScreenState extends State<ShopScreen> {
         return l10n.goldFrameDescription;
       case 'remove_ads':
         return l10n.playWithoutAds;
+      case 'iap_remove_ads':
+        return l10n.playWithoutAds;
+      case 'iap_gems_100':
+        return l10n.preciousGems;
+      case 'iap_gems_500':
+        return l10n.preciousGems;
+      case 'iap_gems_1200':
+        return l10n.preciousGems;
       case 'premium_pack':
         return l10n.allPremiumBenefits;
       default:
@@ -825,6 +1040,7 @@ class _ShopScreenState extends State<ShopScreen> {
 enum Currency {
   coins,
   gems,
+  realMoney,
 }
 
 enum ShopCategory {

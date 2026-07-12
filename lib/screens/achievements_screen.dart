@@ -1139,7 +1139,9 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: achievement.isUnlocked
+                  onPressed: achievement.isUnlocked &&
+                          !Provider.of<UserProvider>(context, listen: false)
+                              .isAchievementClaimed(achievement.id)
                       ? () => _claimReward(achievement)
                       : null,
                   style: ElevatedButton.styleFrom(
@@ -1170,14 +1172,27 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
   }
 
   void _claimReward(Achievement achievement) {
-    // Reward claiming implemented
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context)!
-            .rewardClaimedMessage(achievement.title)),
-        backgroundColor: AppColors.success,
-      ),
-    );
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
+    if (!achievement.isUnlocked) return;
+
+    userProvider
+        .claimAchievementReward(achievement.id, achievement.reward)
+        .then((claimed) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            claimed
+                ? AppLocalizations.of(context)!
+                    .rewardClaimedMessage(achievement.title)
+                : AppLocalizations.of(context)!.rewardAlreadyClaimed,
+          ),
+          backgroundColor:
+              claimed ? AppColors.success : AppColors.warning,
+        ),
+      );
+      if (claimed) setState(() {});
+    });
   }
 
   void _shareAchievement(Achievement achievement) {
