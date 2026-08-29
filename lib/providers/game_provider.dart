@@ -200,13 +200,6 @@ class GameProvider extends ChangeNotifier {
 
     _initBoardOverlays(level);
 
-    // 🐛 DEBUG: Tracer l'initialisation de _movesLeft
-    if (kDebugMode) {
-      debugPrint(
-          '🎬 Level ${level.id} started! _movesLeft initialized to: $_movesLeft, _movesPlayed: $_movesPlayed (maxMoves: ${level.maxMoves})');
-    }
-
-    // 🚀 TIMER SUPPRIMÉ - Le jeu n'a plus de limite de temps
     _timeLeft = 0; // Pas de timer de jeu
 
     // Appliquer les bonus des collections
@@ -643,10 +636,7 @@ class GameProvider extends ChangeNotifier {
       _movesLeft--;
       _movesPlayed++;
 
-      if (kDebugMode) {
-        debugPrint(
-            '🎮 Move played! _movesPlayed: $_movesPlayed, _movesLeft: $_movesLeft');
-      }
+      
 
       if (specialSwap && !_hasMatches()) {
         _processSpecialSwap(tile1, tile2, context: context);
@@ -1084,9 +1074,6 @@ class GameProvider extends ChangeNotifier {
 
     // 🔧 CORRECTIF: Protection contre les appels multiples
     if (_gameEndCallbackFired) {
-      if (kDebugMode) {
-        debugPrint('⚠️ _checkGameEnd appelé plusieurs fois - ignoré');
-      }
       return;
     }
 
@@ -1485,23 +1472,35 @@ class GameProvider extends ChangeNotifier {
   /// État de l'indice actuel
   List<Tile>? _currentHint;
   List<Tile>? get currentHint => _currentHint;
+  Timer? _hintTimer; // 🔧 Gestion propre du timer évitant fuite mémoire
 
   /// Affiche un indice visuel
   void showHint() {
+    _hintTimer?.cancel(); // Annuler timer précédent si existant
     _currentHint = findHint();
     notifyListeners();
-
-    // Masquer l'indice après 3 secondes
-    Timer(const Duration(seconds: 3), () {
-      _currentHint = null;
-      notifyListeners();
+    _hintTimer = Timer(const Duration(seconds: 3), () {
+      if (_currentHint != null) {
+        _currentHint = null;
+        notifyListeners();
+      }
     });
   }
 
-  /// Masque l'indice actuel
+  /// Masque l'indice actuel et annule le timer
   void hideHint() {
+    _hintTimer?.cancel();
+    _hintTimer = null;
     _currentHint = null;
     notifyListeners();
+  }
+
+  /// Nettoyage des ressources
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    _hintTimer = null;
+    super.dispose();
   }
 
   /// État de pause
