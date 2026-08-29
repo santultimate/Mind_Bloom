@@ -15,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.yacoubasantara.mindbloom"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -37,11 +37,9 @@ android {
     }
 
     defaultConfig {
-        // Application ID unique pour Mind Bloom par YACOUBA SANTARA
         applicationId = "com.yacoubasantara.mindbloom"
-        // Configuration pour l'application Mind Bloom
-        minSdk = 23 // Requis par google_mobile_ads
-        targetSdk = flutter.targetSdkVersion
+        minSdkVersion = flutter.minSdkVersion // Requis par google_mobile_ads
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -64,3 +62,8 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // Edge-to-edge (Android 15 / Play Console recommendation)
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("com.android.billingclient:billing:8.0.0")
+}
