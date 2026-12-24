@@ -3295,5 +3295,13 @@
   "purchasesUnavailable": "Boutique indisponible sur cet appareil",
   "@purchasesUnavailable": {
     "description": "IAP non disponible"
-  }
+  },
+  "boardShuffled": "Plus aucun coup possible : le jardin a été mélangé !",
+  "outOfMovesTitle": "Plus de coups !",
+  "outOfMovesProgress": "Vous avez atteint {percent} % des objectifs. On continue ?",
+  "giveUp": "Abandonner",
+  "fiveMoreMoves": "+5 coups",
+  "comboCount": "Combo x{count}",
+  "starsGood": "Très bien ! Gardez 25 % des coups pour 3 étoiles",
+  "starsOk": "Bien joué ! Gardez 10 % des coups pour 2 étoiles"
 }

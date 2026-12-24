@@ -6,7 +6,7 @@
       "description": "Collectez 15 fleurs pour commencer votre jardin",
       "difficulty": "easy",
       "gridSize": 7,
-      "maxMoves": 20,
+      "maxMoves": 19,
       "targetScore": 1000,
       "objectives": [
         {
@@ -27,7 +27,7 @@
       "description": "Mélangez les couleurs avec des feuilles et des graines",
       "difficulty": "easy",
       "gridSize": 7,
-      "maxMoves": 20,
+      "maxMoves": 26,
       "targetScore": 1500,
       "objectives": [
         {
@@ -54,7 +54,7 @@
       "description": "Découvrez la puissance des cristaux enchantés",
       "difficulty": "easy",
       "gridSize": 7,
-      "maxMoves": 20,
+      "maxMoves": 24,
       "targetScore": 2000,
       "objectives": [
         {
@@ -79,7 +79,7 @@
       "description": "Récoltez la rosée précieuse du matin",
       "difficulty": "easy",
       "gridSize": 7,
-      "maxMoves": 20,
+      "maxMoves": 31,
       "targetScore": 2500,
       "objectives": [
         {
@@ -100,7 +100,7 @@
       "description": "Capturez l'énergie du soleil dans votre jardin",
       "difficulty": "easy",
       "gridSize": 7,
-      "maxMoves": 20,
+      "maxMoves": 28,
       "targetScore": 3000,
       "objectives": [
         {
@@ -128,7 +128,7 @@
       "description": "Explorez les secrets de la lune mystique",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 23,
       "targetScore": 3500,
       "objectives": [
         {
@@ -176,7 +176,7 @@
       "description": "Créez une harmonie parfaite entre tous les éléments",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 29,
       "targetScore": 4500,
       "objectives": [
         {
@@ -207,7 +207,7 @@
       "description": "Maîtrisez l'art de la manipulation des cristaux",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 30,
       "targetScore": 5000,
       "objectives": [
         {
@@ -234,22 +234,22 @@
       "description": "Prouvez votre maîtrise en tant que jardinier expert",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 16,
+      "maxMoves": 33,
       "targetScore": 6000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 30
+          "target": 23
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 25
+          "target": 18
         },
         {
           "type": "reachScore",
-          "target": 6000
+          "target": 4700
         }
       ],
       "energyCost": 1,
@@ -266,18 +266,18 @@
       "description": "Survivez à une tempête magique de pétales colorés",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 7000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 40
+          "target": 37
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 35
+          "target": 33
         }
       ],
       "energyCost": 1,
@@ -292,22 +292,22 @@
       "description": "Naviguez dans une cascade éblouissante de cristaux",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 7500,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 45
+          "target": 31
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 30
+          "target": 20
         },
         {
           "type": "reachScore",
-          "target": 7500
+          "target": 5300
         }
       ],
       "energyCost": 1,
@@ -323,7 +323,7 @@
       "description": "Explorez les mystères d'un jardin qui ne fleurit que la nuit",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 32,
       "targetScore": 8000,
       "objectives": [
         {
@@ -349,23 +349,23 @@
       "description": "Orchestrez une symphonie de rayons solaires",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 8500,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 40
-        },
-        {
-          "type": "collectTiles",
-          "tileType": "flower",
           "target": 35
         },
         {
           "type": "collectTiles",
+          "tileType": "flower",
+          "target": 31
+        },
+        {
+          "type": "collectTiles",
           "tileType": "seed",
-          "target": 30
+          "target": 26
         }
       ],
       "energyCost": 1,
@@ -381,22 +381,22 @@
       "description": "Découvrez un sanctuaire ancien rempli de gemmes précieuses",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 9000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 35
+          "target": 23
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 40
+          "target": 26
         },
         {
           "type": "reachScore",
-          "target": 9000
+          "target": 6100
         }
       ],
       "energyCost": 1,
@@ -413,7 +413,7 @@
       "description": "Réveillez tous les éléments de la nature",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 10000,
       "objectives": [
         {
@@ -449,23 +449,23 @@
       "description": "Participez à la danse éternelle des saisons",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 34,
       "targetScore": 11000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 40
+          "target": 34
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 45
+          "target": 37
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 35
+          "target": 29
         }
       ],
       "energyCost": 1,
@@ -481,27 +481,27 @@
       "description": "Fusionnez les énergies cosmiques dans votre jardin",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 34,
       "targetScore": 12000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 45
+          "target": 21
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 40
+          "target": 19
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 40
+          "target": 19
         },
         {
           "type": "reachScore",
-          "target": 12000
+          "target": 6100
         }
       ],
       "energyCost": 1,
@@ -517,23 +517,23 @@
       "description": "Naviguez dans un labyrinthe complexe de fleurs magiques",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 13000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 50
+          "target": 38
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 45
+          "target": 35
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 40
+          "target": 31
         }
       ],
       "energyCost": 1,
@@ -548,32 +548,32 @@
       "description": "Atteignez l'apothéose en tant que maître jardinier cosmique",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 15000,
       "objectives": [
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 50
+          "target": 22
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 45
+          "target": 20
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 40
+          "target": 18
         },
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 35
+          "target": 15
         },
         {
           "type": "reachScore",
-          "target": 15000
+          "target": 7100
         }
       ],
       "energyCost": 1,
@@ -591,21 +591,21 @@
       "description": "Master level 21",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 33,
       "targetScore": 2000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 2000
+          "target": 1900
         },
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 39
+          "target": 37
         },
         {
           "type": "clearJelly",
-          "target": 9
+          "target": 8
         }
       ],
       "initialGrid": [
@@ -760,7 +760,7 @@
         [
           false,
           false,
-          true,
+          false,
           true,
           true,
           false,
@@ -817,27 +817,27 @@
       "description": "Master level 22",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 35,
       "targetScore": 2500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 2500
+          "target": 2300
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 36
-        },
-        {
-          "type": "collectTiles",
-          "tileType": "seed",
           "target": 33
         },
         {
           "type": "collectTiles",
+          "tileType": "seed",
+          "target": 30
+        },
+        {
+          "type": "collectTiles",
           "tileType": "flower",
-          "target": 20
+          "target": 18
         }
       ],
       "initialGrid": [
@@ -1049,22 +1049,22 @@
       "description": "Take on the challenge of level 23",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 34,
       "targetScore": 3000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 3000
+          "target": 1500
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 74
+          "target": 36
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 20
+          "target": 9
         }
       ],
       "initialGrid": [
@@ -1276,22 +1276,22 @@
       "description": "Test your skills at level 24",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 35,
       "targetScore": 3500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 3500
+          "target": 2200
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 59
+          "target": 36
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 34
+          "target": 20
         }
       ],
       "initialGrid": [
@@ -1503,26 +1503,26 @@
       "description": "Discover the secrets of level 25",
       "difficulty": "medium",
       "gridSize": 7,
-      "maxMoves": 19,
+      "maxMoves": 34,
       "targetScore": 4000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 4000
+          "target": 2200
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 32
+          "target": 17
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 64
+          "target": 35
         },
         {
           "type": "clearJelly",
-          "target": 16
+          "target": 8
         },
         {
           "type": "clearBlockers",
@@ -1671,25 +1671,25 @@
         ],
         [
           false,
-          true,
-          true,
-          true,
-          true,
-          true,
+          false,
+          false,
+          false,
+          false,
+          false,
           false
         ],
         [
           false,
-          true,
           false,
           false,
           false,
-          true,
+          false,
+          false,
           false
         ],
         [
           false,
-          true,
+          false,
           false,
           false,
           false,
@@ -1738,17 +1738,17 @@
       "description": "Discover the secrets of level 26",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 35,
       "targetScore": 4500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 4500
+          "target": 3300
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 59
+          "target": 42
         }
       ],
       "initialGrid": [
@@ -2011,7 +2011,7 @@
       "description": "Test your skills at level 27",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 32,
       "targetScore": 5000,
       "objectives": [
         {
@@ -2289,7 +2289,7 @@
       "description": "Test your skills at level 28",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 33,
       "targetScore": 5500,
       "objectives": [
         {
@@ -2562,17 +2562,17 @@
       "description": "Test your skills at level 29",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 35,
       "targetScore": 6000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 6000
+          "target": 5800
         },
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 38
+          "target": 36
         }
       ],
       "initialGrid": [
@@ -2835,7 +2835,7 @@
       "description": "Take on the challenge of level 30",
       "difficulty": "medium",
       "gridSize": 8,
-      "maxMoves": 18,
+      "maxMoves": 35,
       "targetScore": 6500,
       "objectives": [
         {
@@ -3121,27 +3121,27 @@
       "description": "Master level 31",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 7000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 7000
+          "target": 5200
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 38
+          "target": 27
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 48
+          "target": 34
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 34
+          "target": 24
         }
       ],
       "initialGrid": [
@@ -3404,22 +3404,22 @@
       "description": "Affrontez l'épreuve 32",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 7500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 7500
+          "target": 5800
         },
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 46
+          "target": 35
         },
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 30
+          "target": 23
         }
       ],
       "initialGrid": [
@@ -3682,22 +3682,22 @@
       "description": "Take on the challenge of level 33",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 8000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 8000
+          "target": 4100
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 44
+          "target": 22
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 79
+          "target": 40
         }
       ],
       "initialGrid": [
@@ -3960,22 +3960,22 @@
       "description": "Test your skills at level 34",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 8500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 8500
+          "target": 5700
         },
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 33
+          "target": 21
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 46
+          "target": 30
         }
       ],
       "initialGrid": [
@@ -4238,21 +4238,21 @@
       "description": "Master level 35",
       "difficulty": "hard",
       "gridSize": 8,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 9000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 9000
+          "target": 6000
         },
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 25
+          "target": 15
         },
         {
           "type": "clearJelly",
-          "target": 18
+          "target": 11
         },
         {
           "type": "clearBlockers",
@@ -4425,7 +4425,27 @@
       ],
       "jelly": [
         [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
           true,
+          false,
+          true,
+          false,
+          false
+        ],
+        [
+          false,
           false,
           true,
           false,
@@ -4445,27 +4465,7 @@
           false
         ],
         [
-          true,
           false,
-          true,
-          false,
-          true,
-          false,
-          true,
-          false
-        ],
-        [
-          false,
-          true,
-          false,
-          true,
-          false,
-          true,
-          false,
-          false
-        ],
-        [
-          true,
           false,
           true,
           false,
@@ -4519,22 +4519,22 @@
       "description": "Discover the secrets of level 36",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 9500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 9500
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 37
+          "target": 25
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 42
+          "target": 29
         }
       ],
       "initialGrid": [
@@ -4854,17 +4854,17 @@
       "description": "Take on the challenge of level 37",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 10000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 10000
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 41
+          "target": 26
         }
       ],
       "initialGrid": [
@@ -5184,27 +5184,27 @@
       "description": "Test your skills at level 38",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 10500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 10500
+          "target": 6600
         },
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 50
+          "target": 30
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 43
+          "target": 26
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 30
+          "target": 18
         }
       ],
       "initialGrid": [
@@ -5524,17 +5524,17 @@
       "description": "Affrontez l'épreuve 39",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 35,
       "targetScore": 11000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 11000
+          "target": 6800
         },
         {
           "type": "collectTiles",
           "tileType": "gem",
-          "target": 44
+          "target": 26
         }
       ],
       "initialGrid": [
@@ -5854,26 +5854,26 @@
       "description": "Affrontez l'épreuve 40",
       "difficulty": "hard",
       "gridSize": 9,
-      "maxMoves": 17,
+      "maxMoves": 34,
       "targetScore": 11500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 11500
+          "target": 7300
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 43
+          "target": 27
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 38
+          "target": 23
         },
         {
           "type": "clearJelly",
-          "target": 16
+          "target": 10
         },
         {
           "type": "clearBlockers",
@@ -6106,24 +6106,13 @@
           false
         ],
         [
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          true,
-          false
-        ],
-        [
           false,
           false,
-          false,
-          false,
-          false,
-          false,
-          false,
+          true,
+          true,
+          true,
+          true,
+          true,
           false,
           false
         ],
@@ -6139,14 +6128,25 @@
           false
         ],
         [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
           true,
           true,
           true,
           true,
           true,
-          true,
-          true,
-          true,
+          false,
           false
         ],
         [
@@ -6197,17 +6197,17 @@
       "description": "Test your skills at level 41",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 34,
       "targetScore": 12000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 12000
+          "target": 6800
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 51
+          "target": 28
         }
       ],
       "initialGrid": [
@@ -6527,17 +6527,17 @@
       "description": "Master level 42",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 12500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 12500
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 60
+          "target": 31
         }
       ],
       "initialGrid": [
@@ -6857,17 +6857,17 @@
       "description": "Master level 43",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 34,
       "targetScore": 13000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 13000
+          "target": 6800
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 56
+          "target": 28
         }
       ],
       "initialGrid": [
@@ -7187,27 +7187,27 @@
       "description": "Take on the challenge of level 44",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 13500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 13500
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 50
+          "target": 23
         },
         {
           "type": "collectTiles",
           "tileType": "flower",
-          "target": 50
+          "target": 23
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 48
+          "target": 23
         }
       ],
       "initialGrid": [
@@ -7527,17 +7527,17 @@
       "description": "Affrontez l'épreuve 45",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 34,
       "targetScore": 14000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 14000
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "sun",
-          "target": 49
+          "target": 22
         }
       ],
       "initialGrid": [
@@ -7857,22 +7857,22 @@
       "description": "Take on the challenge of level 46",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 14500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 14500
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 56
+          "target": 25
         },
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 80
+          "target": 36
         }
       ],
       "initialGrid": [
@@ -8192,22 +8192,22 @@
       "description": "Take on the challenge of level 47",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 35,
       "targetScore": 15000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 15000
+          "target": 6700
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 43
+          "target": 18
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 57
+          "target": 24
         }
       ],
       "initialGrid": [
@@ -8527,22 +8527,22 @@
       "description": "Take on the challenge of level 48",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 33,
       "targetScore": 15500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 15500
+          "target": 5800
         },
         {
           "type": "collectTiles",
           "tileType": "leaf",
-          "target": 114
+          "target": 41
         },
         {
           "type": "collectTiles",
           "tileType": "crystal",
-          "target": 44
+          "target": 15
         }
       ],
       "initialGrid": [
@@ -8862,17 +8862,17 @@
       "description": "Test your skills at level 49",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 33,
       "targetScore": 16000,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 16000
+          "target": 6800
         },
         {
           "type": "collectTiles",
           "tileType": "seed",
-          "target": 42
+          "target": 17
         }
       ],
       "initialGrid": [
@@ -9192,22 +9192,22 @@
       "description": "Take on the challenge of level 50",
       "difficulty": "expert",
       "gridSize": 9,
-      "maxMoves": 16,
+      "maxMoves": 33,
       "targetScore": 16500,
       "objectives": [
         {
           "type": "reachScore",
-          "target": 16500
+          "target": 7200
         },
         {
           "type": "collectTiles",
           "tileType": "moon",
-          "target": 41
+          "target": 16
         },
         {
           "type": "collectTiles",
           "tileType": "dew",
-          "target": 47
+          "target": 19
         }
       ],
       "initialGrid": [

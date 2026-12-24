@@ -188,48 +188,22 @@ class Level {
         }
       } else {
         // Pour les objectifs non-collectTiles, les garder séparés
-        final key =
-            '${objective.type.name}_${DateTime.now().millisecondsSinceEpoch}';
-        consolidated[key] = objective;
+        consolidated['${objective.type.name}_${consolidated.length}'] =
+            objective;
       }
     }
 
     return consolidated.values.toList();
   }
 
-  // Calculer le nombre d'étoiles avec un système plus intelligent
-  int calculateStars(
-      int score, int movesUsed, List<LevelObjective> objectives) {
-    // Calculer le score basé sur les objectifs
-    double objectiveScore = 0.0;
-    for (final objective in objectives) {
-      if (objective.isCompleted) {
-        objectiveScore += 1.0;
-        // Bonus pour dépasser l'objectif
-        if (objective.current > objective.target) {
-          objectiveScore +=
-              (objective.current - objective.target) / objective.target * 0.5;
-        }
-      }
-    }
-
-    // Score basé sur l'efficacité des mouvements
-    final movesEfficiency =
-        maxMoves > 0 ? (maxMoves - movesUsed) / maxMoves : 0.0;
-
-    // Score basé sur le score total
-    final scoreRatio = targetScore > 0 ? score / targetScore : 0.0;
-
-    // Calcul du score final (0.0 à 1.0)
-    final finalScore =
-        (objectiveScore * 0.5 + movesEfficiency * 0.3 + scoreRatio * 0.2)
-            .clamp(0.0, 1.0);
-
-    // Attribution des étoiles basée sur le score final
-    if (finalScore >= 0.9) return 3; // Excellent
-    if (finalScore >= 0.7) return 2; // Bon
-    if (finalScore >= 0.5) return 1; // Passable
-    return 0; // Échec
+  /// Étoiles : une victoire en vaut une, et il en faut finir vite pour plus.
+  /// 3 étoiles s'il reste au moins 25 % des coups, 2 s'il en reste 10 %.
+  int calculateStars(int movesUsed, List<LevelObjective> objectives) {
+    if (!isCompleted(objectives)) return 0;
+    final spare = maxMoves > 0 ? (maxMoves - movesUsed) / maxMoves : 0.0;
+    if (spare >= 0.25) return 3;
+    if (spare >= 0.10) return 2;
+    return 1;
   }
 
   // Obtenir la couleur de difficulté

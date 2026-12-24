@@ -87,12 +87,6 @@ class ObjectivePanel extends StatelessWidget {
                   // Liste des objectifs
                   ...objectives.map(
                       (objective) => _buildObjectiveItem(context, objective)),
-
-                  const SizedBox(height: 2),
-
-                  // Barre de progression globale
-                  _buildOverallProgressBar(
-                      context, gameProvider.getOverallProgress()),
                 ],
               ),
             ),
@@ -231,42 +225,6 @@ class ObjectivePanel extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-
-  Widget _buildOverallProgressBar(BuildContext context, double progress) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              AppLocalizations.of(context)!.globalProgress,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            Text(
-              '${(progress * 100).toInt()}%',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        LinearProgressIndicator(
-          value: progress.clamp(0.0, 1.0),
-          backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-          minHeight: 6,
-        ),
-      ],
     );
   }
 

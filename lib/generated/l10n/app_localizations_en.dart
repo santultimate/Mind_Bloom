@@ -2248,4 +2248,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get purchasesUnavailable => 'Store unavailable on this device';
+
+  @override
+  String get boardShuffled => 'No moves left: the garden was shuffled!';
+
+  @override
+  String get outOfMovesTitle => 'Out of moves!';
+
+  @override
+  String outOfMovesProgress(int percent) {
+    return 'You reached $percent% of the goals. Keep going?';
+  }
+
+  @override
+  String get giveUp => 'Give up';
+
+  @override
+  String get fiveMoreMoves => '+5 moves';
+
+  @override
+  String comboCount(int count) {
+    return 'Combo x$count';
+  }
+
+  @override
+  String get starsGood => 'Great! Save 25% of your moves for 3 stars';
+
+  @override
+  String get starsOk => 'Well done! Save 10% of your moves for 2 stars';
 }

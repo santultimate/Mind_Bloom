@@ -2274,4 +2274,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get purchasesUnavailable => 'Boutique indisponible sur cet appareil';
+
+  @override
+  String get boardShuffled =>
+      'Plus aucun coup possible : le jardin a été mélangé !';
+
+  @override
+  String get outOfMovesTitle => 'Plus de coups !';
+
+  @override
+  String outOfMovesProgress(int percent) {
+    return 'Vous avez atteint $percent % des objectifs. On continue ?';
+  }
+
+  @override
+  String get giveUp => 'Abandonner';
+
+  @override
+  String get fiveMoreMoves => '+5 coups';
+
+  @override
+  String comboCount(int count) {
+    return 'Combo x$count';
+  }
+
+  @override
+  String get starsGood => 'Très bien ! Gardez 25 % des coups pour 3 étoiles';
+
+  @override
+  String get starsOk => 'Bien joué ! Gardez 10 % des coups pour 2 étoiles';
 }

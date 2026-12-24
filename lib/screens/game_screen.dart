@@ -6,9 +6,9 @@ import 'package:mind_bloom/providers/audio_provider.dart';
 import 'package:mind_bloom/providers/user_provider.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 
-import 'package:mind_bloom/models/tile.dart';
-import 'package:mind_bloom/widgets/animated_tile_widget.dart';
-import 'package:mind_bloom/widgets/tile_swap_animation.dart';
+import 'package:mind_bloom/providers/ad_provider.dart';
+import 'package:mind_bloom/providers/grid_engine.dart';
+import 'package:mind_bloom/widgets/game_board.dart';
 import 'package:mind_bloom/widgets/objective_panel.dart';
 import 'package:mind_bloom/widgets/game_header.dart';
 import 'package:mind_bloom/widgets/lives_widget.dart';
@@ -27,43 +27,151 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
+  late final GameProvider _game;
+  late final AudioProvider _audio;
+
+  /// Les 5 coups de secours ne sont proposés qu'une fois par partie.
+  bool _rescueOffered = false;
+
+  final ValueNotifier<_Feedback?> _feedback = ValueNotifier(null);
+
   @override
   void initState() {
     super.initState();
-    _playGameMusic();
-    _setupGameEndCallback();
+    _game = Provider.of<GameProvider>(context, listen: false);
+    _audio = Provider.of<AudioProvider>(context, listen: false);
+    _audio.playGameplayMusic();
+    _game.attachScreen(
+      this,
+      onGameEnd: _onGameEnd,
+      onWave: _onWave,
+      onInvalidSwap: _audio.playTileSwap,
+      onAutoShuffle: _onAutoShuffle,
+    );
   }
 
-  void _playGameMusic() {
-    final audioProvider = Provider.of<AudioProvider>(context, listen: false);
-    audioProvider.playGameplayMusic();
+  @override
+  void dispose() {
+    _game.detachScreen(this);
+    _feedback.dispose();
+    super.dispose();
   }
 
-  void _setupGameEndCallback() {
-    final gameProvider = Provider.of<GameProvider>(context, listen: false);
-
-    gameProvider.setGameEndCallback(_onGameEnd);
-  }
-
-  void _onGameEnd(bool won, int stars, int score, int movesUsed) {
-    final gameProvider = Provider.of<GameProvider>(context, listen: false);
-    final level = gameProvider.currentLevel;
-
-    if (level != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (context) => LevelCompleteScreen(
-              won: won,
-              stars: stars,
-              score: score,
-              movesUsed: movesUsed,
-              currentLevel: level,
-            ),
-          ),
-        );
-      });
+  void _onWave(WaveResult wave, int cascade) {
+    if (!mounted) return;
+    if (cascade >= 2) {
+      _audio.playCombo(comboCount: cascade);
+    } else if (wave.usedPowerUp || wave.spawnedPowerUp) {
+      _audio.playSpecialMatch();
+    } else {
+      _audio.playTileMatch(matchSize: wave.biggestMatch);
     }
+    _feedback.value = _Feedback(wave.score, cascade);
+  }
+
+  void _onAutoShuffle() {
+    if (!mounted) return;
+    _audio.playShuffle();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context)!.boardShuffled),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _onGameEnd(
+      bool won, int stars, int score, int movesUsed) async {
+    if (!mounted) return;
+    final level = _game.currentLevel;
+    if (level == null) return;
+
+    if (!won && !_rescueOffered) {
+      _rescueOffered = true;
+      if (await _offerRescue()) return; // la partie continue
+      if (!mounted) return;
+    }
+    if (!won) _audio.playLevelFail();
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => LevelCompleteScreen(
+          won: won,
+          stars: stars,
+          score: score,
+          movesUsed: movesUsed,
+          currentLevel: level,
+        ),
+      ),
+    );
+  }
+
+  /// Plus de coups : 5 de plus avec un bonus en stock ou une vidéo.
+  /// Retourne vrai si la partie reprend.
+  Future<bool> _offerRescue() async {
+    final user = Provider.of<UserProvider>(context, listen: false);
+    final ads = Provider.of<AdProvider>(context, listen: false);
+    final l10n = AppLocalizations.of(context)!;
+    final hasBooster = user.boosterExtraMoves > 0;
+
+    final accepted = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.outOfMovesTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.outOfMovesProgress(
+                (_game.getOverallProgress() * 100).floor())),
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: _game.getOverallProgress(),
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.giveUp),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(context).pop(true),
+            icon: Icon(hasBooster
+                ? Icons.add_circle_outline
+                : Icons.play_circle_outline),
+            label: Text(l10n.fiveMoreMoves),
+          ),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) return false;
+
+    if (hasBooster) {
+      if (!user.useBoosterExtraMoves()) return false;
+      _game.addMoves(5);
+      return true;
+    }
+
+    bool rewarded = false;
+    final shown = await ads.showRewardedAd(
+      rewardType: 'extra_moves',
+      onReward: () {
+        rewarded = true;
+        ads.markRewardedAdWatched();
+      },
+    );
+    if (!mounted) return false;
+    if (!shown || !rewarded) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.noAdAvailable)));
+      return false;
+    }
+    _game.addMoves(5);
+    return true;
   }
 
   @override
@@ -146,132 +254,16 @@ class _GameScreenState extends State<GameScreen> {
                         final finalTileSize = math.max(tileSize, minTileSize);
 
                         return Center(
-                          child: SizedBox(
-                            width: finalTileSize * level.gridSize +
-                                (level.gridSize - 1) * spacing,
-                            height: finalTileSize * level.gridSize +
-                                (level.gridSize - 1) * spacing,
-                            child: Stack(
-                              children: [
-                                // Grille de base
-                                GridView.builder(
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: level.gridSize,
-                                    childAspectRatio: 1,
-                                    crossAxisSpacing: spacing,
-                                    mainAxisSpacing: spacing,
-                                  ),
-                                  itemCount: level.gridSize * level.gridSize,
-                                  itemBuilder: (context, index) {
-                                    final row = index ~/ level.gridSize;
-                                    final col = index % level.gridSize;
-                                    final tile = gameProvider.grid[row][col];
-                                    final hasJelly =
-                                        gameProvider.hasJellyAt(row, col);
-                                    final hasBlocker =
-                                        gameProvider.hasBlockerAt(row, col);
-
-                                    Widget cellBackground = Container(
-                                      decoration: BoxDecoration(
-                                        color: hasJelly
-                                            ? AppColors.tileDew
-                                                .withValues(alpha: 0.35)
-                                            : Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: hasBlocker
-                                            ? Border.all(
-                                                color: const Color(0xFF8D6E63),
-                                                width: 2.5,
-                                              )
-                                            : hasJelly
-                                                ? Border.all(
-                                                    color: AppColors.tileDew
-                                                        .withValues(alpha: 0.6),
-                                                    width: 1.5,
-                                                  )
-                                                : null,
-                                      ),
-                                      child: hasBlocker
-                                          ? const Icon(
-                                              Icons.spa,
-                                              size: 14,
-                                              color: Color(0xFF8D6E63),
-                                            )
-                                          : null,
-                                    );
-
-                                    if (tile == null) {
-                                      return cellBackground;
-                                    }
-
-                                    // Vérifier si cette tuile est en cours de permutation
-                                    final isSwapping = (gameProvider
-                                            .isSwapping &&
-                                        (gameProvider.swappingTile1 == tile ||
-                                            gameProvider.swappingTile2 ==
-                                                tile));
-
-                                    // Vérifier si cette tuile est sélectionnée
-                                    final isSelected =
-                                        gameProvider.selectedTile == tile;
-
-                                    // Si la tuile est en cours de permutation, la masquer dans la grille
-                                    if (isSwapping) {
-                                      return cellBackground;
-                                    }
-
-                                    // 🔧 OPTIMISÉ: RepaintBoundary pour isoler chaque tuile
-                                    return RepaintBoundary(
-                                      child: Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          cellBackground,
-                                          TileSelectionEffect(
-                                            isSelected: isSelected,
-                                            onTap: () => _onTileTap(tile),
-                                            child: AnimatedTileWidget(
-                                              key: ValueKey(tile.id),
-                                              tile: tile,
-                                              size: finalTileSize,
-                                              isSelected: isSelected,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-
-                                // Animation de permutation par-dessus la grille
-                                if (gameProvider.isSwapping &&
-                                    gameProvider.swappingTile1 != null &&
-                                    gameProvider.swappingTile2 != null)
-                                  TileSwapAnimation(
-                                    tile1: gameProvider.swappingTile1!,
-                                    tile2: gameProvider.swappingTile2!,
-                                    tileSize: finalTileSize,
-                                    spacing: spacing,
-                                    isVisible: true,
-                                    onComplete: () {
-                                      // L'animation est terminée, le GameProvider gère le reste
-                                    },
-                                    child1: AnimatedTileWidget(
-                                      tile: gameProvider.swappingTile1!,
-                                      size: finalTileSize,
-                                      isSelected: true,
-                                    ),
-                                    child2: AnimatedTileWidget(
-                                      tile: gameProvider.swappingTile2!,
-                                      size: finalTileSize,
-                                      isSelected: true,
-                                    ),
-                                  ),
-                              ],
-                            ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              GameBoard(
+                                gridSize: level.gridSize,
+                                tileSize: finalTileSize,
+                                spacing: spacing,
+                              ),
+                              _FeedbackOverlay(feedback: _feedback),
+                            ],
                           ),
                         );
                       },
@@ -293,14 +285,12 @@ class _GameScreenState extends State<GameScreen> {
     );
   }
 
-  void _onTileTap(Tile tile) {
-    final gameProvider = Provider.of<GameProvider>(context, listen: false);
-    gameProvider.selectTile(tile, context: context);
-  }
-
   void _shuffleBoard() {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
+
+    // Pendant une cascade, le bonus serait consommé pour rien.
+    if (!gameProvider.canPlay) return;
 
     if (!userProvider.useBoosterShuffle()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -314,6 +304,7 @@ class _GameScreenState extends State<GameScreen> {
     }
 
     gameProvider.shuffleBoard();
+    _audio.playShuffle();
     RetentionTracker.onBoosterUsed(
       Provider.of<RewardsProvider>(context, listen: false),
     );
@@ -323,6 +314,8 @@ class _GameScreenState extends State<GameScreen> {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
     final audioProvider = Provider.of<AudioProvider>(context, listen: false);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
+
+    if (!gameProvider.canPlay) return;
 
     // Vérifier s'il y a des mouvements possibles
     if (!gameProvider.hasValidMoves()) {
@@ -358,6 +351,8 @@ class _GameScreenState extends State<GameScreen> {
   void _useExtraMoves() {
     final gameProvider = Provider.of<GameProvider>(context, listen: false);
     final userProvider = Provider.of<UserProvider>(context, listen: false);
+
+    if (!gameProvider.canPlay) return;
 
     if (!userProvider.useBoosterExtraMoves()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -463,6 +458,59 @@ class _GameScreenState extends State<GameScreen> {
         builder: (context) => const HomeScreen(),
       ),
       (route) => false,
+    );
+  }
+}
+
+/// Points gagnés et rang de la réaction en chaîne.
+class _Feedback {
+  final int score;
+  final int cascade;
+  _Feedback(this.score, this.cascade);
+}
+
+/// Texte qui monte et s'efface après chaque explosion.
+class _FeedbackOverlay extends StatelessWidget {
+  final ValueNotifier<_Feedback?> feedback;
+  const _FeedbackOverlay({required this.feedback});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: ValueListenableBuilder<_Feedback?>(
+        valueListenable: feedback,
+        builder: (context, value, _) {
+          if (value == null) return const SizedBox.shrink();
+          return TweenAnimationBuilder<double>(
+            key: ObjectKey(value),
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 900),
+            builder: (context, t, child) => Opacity(
+              opacity: (t < 0.6 ? 1.0 : (1 - t) / 0.4).clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, -50 * Curves.easeOut.transform(t)),
+                child: child,
+              ),
+            ),
+            child: Text(
+              value.cascade >= 2
+                  ? '${AppLocalizations.of(context)!.comboCount(value.cascade)}\n+${value.score}'
+                  : '+${value.score}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: value.cascade >= 2 ? 34 : 26,
+                height: 1.1,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+                shadows: const [
+                  Shadow(blurRadius: 3, color: Colors.black),
+                  Shadow(blurRadius: 12, color: Colors.black),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
