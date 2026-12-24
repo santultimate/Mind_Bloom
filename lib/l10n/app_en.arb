@@ -4272,5 +4272,15 @@
   "purchasesUnavailable": "Store unavailable on this device",
   "@purchasesUnavailable": {
     "description": "IAP not available"
-  }
+  },
+  "boardShuffled": "No moves left: the garden was shuffled!",
+  "outOfMovesTitle": "Out of moves!",
+  "outOfMovesProgress": "You reached {percent}% of the goals. Keep going?",
+  "@outOfMovesProgress": {"placeholders": {"percent": {"type": "int"}}},
+  "giveUp": "Give up",
+  "fiveMoreMoves": "+5 moves",
+  "comboCount": "Combo x{count}",
+  "@comboCount": {"placeholders": {"count": {"type": "int"}}},
+  "starsGood": "Great! Save 25% of your moves for 3 stars",
+  "starsOk": "Well done! Save 10% of your moves for 2 stars"
 }

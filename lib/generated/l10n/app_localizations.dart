@@ -4135,6 +4135,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Store unavailable on this device'**
   String get purchasesUnavailable;
+
+  /// No description provided for @boardShuffled.
+  ///
+  /// In en, this message translates to:
+  /// **'No moves left: the garden was shuffled!'**
+  String get boardShuffled;
+
+  /// No description provided for @outOfMovesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of moves!'**
+  String get outOfMovesTitle;
+
+  /// No description provided for @outOfMovesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached {percent}% of the goals. Keep going?'**
+  String outOfMovesProgress(int percent);
+
+  /// No description provided for @giveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up'**
+  String get giveUp;
+
+  /// No description provided for @fiveMoreMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'+5 moves'**
+  String get fiveMoreMoves;
+
+  /// No description provided for @comboCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo x{count}'**
+  String comboCount(int count);
+
+  /// No description provided for @starsGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Great! Save 25% of your moves for 3 stars'**
+  String get starsGood;
+
+  /// No description provided for @starsOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Well done! Save 10% of your moves for 2 stars'**
+  String get starsOk;
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mind_bloom/models/level.dart';
+import 'package:mind_bloom/services/level_translation_service.dart';
 import 'package:mind_bloom/constants/app_colors.dart';
 
 class GameHeader extends StatelessWidget {
@@ -20,6 +21,8 @@ class GameHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Traduit ici : le niveau peut venir de plusieurs écrans.
+    final locale = Localizations.localeOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: const BoxDecoration(
@@ -52,7 +55,7 @@ class GameHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  level.name,
+                  LevelTranslationService.getLevelName(level.id, locale),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: AppColors.textPrimary,
@@ -61,7 +64,8 @@ class GameHeader extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  level.description,
+                  LevelTranslationService.getLevelDescription(
+                      level.id, locale),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.textSecondary,
                         fontSize: 11,

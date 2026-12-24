@@ -411,7 +411,10 @@ class AdProvider extends ChangeNotifier {
     _cachedRewardedAd = null;
     _isShowingRewarded = true;
 
+    // `show()` rend la main dès l'ouverture : on attend la fermeture pour
+    // savoir si la récompense a été gagnée.
     bool rewardEarned = false;
+    final closed = Completer<bool>();
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
         EcpmManager.recordImpression(AdType.rewarded);
@@ -420,11 +423,13 @@ class AdProvider extends ChangeNotifier {
         ad.dispose();
         _isShowingRewarded = false;
         preloadRewardedAd();
+        if (!closed.isCompleted) closed.complete(rewardEarned);
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
         _isShowingRewarded = false;
         preloadRewardedAd();
+        if (!closed.isCompleted) closed.complete(false);
         if (kDebugMode) {
           debugPrint('❌ Rewarded failed to show: $error');
         }
@@ -445,7 +450,7 @@ class AdProvider extends ChangeNotifier {
       return false;
     }
 
-    return rewardEarned;
+    return closed.future;
   }
 
   // Vérifier si on doit afficher une pub interstitielle

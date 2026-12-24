@@ -1,0 +1,18 @@
+<fr-FR>
+• Plateau animé : glissez les tuiles, elles tombent et s'enchaînent
+• Combinaisons en L, en T et de 5 tuiles : de nouveaux bonus à créer
+• Difficulté rééquilibrée sur les 100 niveaux
+• Plus de coups ? Une seconde chance avec +5 coups
+• Effets sonores pendant la partie et indice automatique
+• Noms des niveaux corrigés, textes et traductions améliorés
+• Démarrage plus rapide
+</fr-FR>
+<en-US>
+• Animated board: swipe tiles and watch them fall and chain
+• L, T and 5-tile matches now create new power-ups
+• Difficulty rebalanced across all 100 levels
+• Out of moves? Get a second chance with +5 moves
+• In-game sound effects and automatic hints
+• Level names fixed, texts and translations improved
+• Faster startup
+</en-US>

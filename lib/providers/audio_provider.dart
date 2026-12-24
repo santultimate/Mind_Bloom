@@ -6,7 +6,16 @@ class AudioProvider extends ChangeNotifier {
   // Audio players
   AudioPlayer? _musicPlayer;
 
-  // 🔧 SOLUTION FINALE: Utiliser AudioCache pour les SFX (plus stable)
+  /// Quelques lecteurs réutilisés à tour de rôle pour les effets sonores.
+  static const int _sfxPlayerCount = 4;
+  final List<AudioPlayer> _sfxPlayers = [];
+  int _nextSfxPlayer = 0;
+
+  /// Sans « focus » audio : un effet ne met pas la musique en pause.
+  static final AudioContext _sfxContext = AudioContext(
+    android: const AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
+  );
+
   final Map<String, DateTime> _lastSfxPlay = {};
   static const Duration _sfxCooldown = Duration(milliseconds: 100);
 
@@ -127,7 +136,6 @@ class AudioProvider extends ChangeNotifier {
   }
 
   // Jouer un effet sonore
-  /// 🔧 SOLUTION FINALE: Créer un nouveau player pour chaque SFX (libération automatique)
   Future<void> playSfx(String assetPath) async {
     if (!_isSfxEnabled) return;
 
@@ -140,16 +148,18 @@ class AudioProvider extends ChangeNotifier {
     _lastSfxPlay[assetPath] = now;
 
     try {
-      // 🔧 SOLUTION: Créer un nouveau player pour chaque SFX
-      // Il sera automatiquement libéré après lecture
-      final player = AudioPlayer();
-      await player.setVolume(_sfxVolume);
-      await player.setReleaseMode(ReleaseMode.release);
+      if (_sfxPlayers.length < _sfxPlayerCount) {
+        _sfxPlayers.add(AudioPlayer());
+        _nextSfxPlayer = _sfxPlayers.length - 1;
+      }
+      final player = _sfxPlayers[_nextSfxPlayer];
+      _nextSfxPlayer = (_nextSfxPlayer + 1) % _sfxPlayerCount;
 
-      // Jouer et libérer automatiquement
-      await player.play(AssetSource(assetPath));
+      await player.stop();
+      await player.setReleaseMode(ReleaseMode.stop);
+      await player.play(AssetSource(assetPath),
+          volume: _sfxVolume, ctx: _sfxContext);
 
-      // Le player sera automatiquement disposé grâce à ReleaseMode.release
       // ✅ PAS de notifyListeners() ici - Les SFX ne changent pas l'état de l'UI
     } catch (e) {
       // Gestion d'erreur silencieuse pour éviter le spam dans les logs
@@ -391,8 +401,10 @@ class AudioProvider extends ChangeNotifier {
       // Ignore errors during disposal
     }
 
-    // Les SFX players sont maintenant créés/libérés automatiquement
-    // Pas besoin de les disposer manuellement
+    for (final player in _sfxPlayers) {
+      player.dispose();
+    }
+    _sfxPlayers.clear();
 
     super.dispose();
   }

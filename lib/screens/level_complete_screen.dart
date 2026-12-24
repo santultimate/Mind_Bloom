@@ -597,11 +597,11 @@ class _LevelCompleteScreenState extends State<LevelCompleteScreen>
       case 3:
         return AppLocalizations.of(context)!.perfectPerformance;
       case 2:
-        return 'Très bien ! Bonne performance';
+        return AppLocalizations.of(context)!.starsGood;
       case 1:
-        return 'Bien ! ${AppLocalizations.of(context)?.levelComplete ?? 'Level Complete'}';
+        return AppLocalizations.of(context)!.starsOk;
       case 0:
-        return 'À améliorer';
+        return '';
       default:
         return '';
     }

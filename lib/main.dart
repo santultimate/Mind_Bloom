@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -25,6 +26,15 @@ import 'package:mind_bloom/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Android 15+: edge-to-edge. Do not set statusBarColor / systemNavigationBarColor —
+  // those map to deprecated Window APIs flagged by Play Console on API 35+.
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    systemNavigationBarContrastEnforced: false,
+    statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.dark,
+  ));
 
   await _initializeFirebase();
 
@@ -245,7 +255,32 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
 
       if (!mounted) return;
 
-      // Initialiser les achats in-app
+      unawaited(_initializePurchases(userProvider));
+
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+    } catch (e) {
+      // Provider initialization error handled gracefully
+      // Continue with default state
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+        });
+      }
+    }
+  }
+
+  /// Boutique : connectée après l'affichage du jeu. La liaison au service de
+  /// facturation occupe le thread principal ; au démarrage, sur un appareil
+  /// lent, elle provoquait un ANR et retenait l'écran de chargement.
+  Future<void> _initializePurchases(UserProvider userProvider) async {
+    await Future<void>.delayed(const Duration(seconds: 5));
+    if (!mounted) return;
+    try {
+      // Lire IapProvider le crée, et ouvre déjà la connexion.
       final iapProvider = Provider.of<IapProvider>(context, listen: false);
       final adProvider = Provider.of<AdProvider>(context, listen: false);
       await iapProvider.initialize(
@@ -263,26 +298,10 @@ class _ProviderInitializerState extends State<ProviderInitializer> {
 
       // Restauration silencieuse des non-consommables (remove-ads)
       if (iapProvider.isAvailable && !adProvider.isAdFreePurchased) {
-        try {
-          await iapProvider.restorePurchases();
-        } catch (_) {
-          // Ignore — l'utilisateur pourra restaurer manuellement
-        }
+        await iapProvider.restorePurchases();
       }
-
-      if (mounted) {
-        setState(() {
-          _isInitialized = true;
-        });
-      }
-    } catch (e) {
-      // Provider initialization error handled gracefully
-      // Continue with default state
-      if (mounted) {
-        setState(() {
-          _isInitialized = true;
-        });
-      }
+    } catch (_) {
+      // Ignoré : le joueur peut restaurer ses achats depuis les réglages.
     }
   }
 
